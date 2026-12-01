@@ -1,3 +1,5 @@
+# EMERGENCY
+the break eternity thing got deleted, so i have to repair it.
 # How it works
 Start your HZ Gain.  
 reach 1M Hz to get volume.  
