@@ -1,5 +1,4 @@
-# EMERGENCY
-the break eternity thing got deleted, so i have to repair it.
+i fixed it. (now the library is extended to 10^^^1.79e308)
 # How it works
 Start your HZ Gain.  
 reach 1M Hz to get volume.  
