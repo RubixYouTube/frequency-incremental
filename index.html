@@ -1,135 +1,758 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hertz Incremental - v0.4.4a</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-  <script src="pdecimal.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#05060a">
+<title>Hertz Incremental — v0.4.46a</title>
+<script src="pdecimal.js"></script>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{transition:background 0.5s ease,color 0.3s ease;font-family:'Segoe UI',sans-serif}
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+h1,h2,h3,h4,p,ul,ol{margin:0}
+ul,ol{padding:0}
+button{font:inherit}
+
+body{
+  --radius:16px;
+  --sidebar-w:252px;
+  --tr:180ms cubic-bezier(.4,0,.2,1);
+  --mono:'Fira Code',ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;
+  /* default = black theme */
+  --g1:#05060a;--g2:#0d1020;--g3:#171c31;--g4:#05060a;
+  --text:#f2f5fb;--dim:#aab3c5;--faint:#7b8499;
+  --accent:#e2e8f0;--accent-2:#94a3b8;--on-accent:#0a0c14;
+  --glow:rgba(255,255,255,.10);
+  --surface:rgba(255,255,255,.055);
+  --surface-2:rgba(255,255,255,.10);
+  --surface-3:rgba(255,255,255,.17);
+  --border:rgba(255,255,255,.12);
+  --border-strong:rgba(255,255,255,.25);
+  --panel:rgba(8,10,18,.55);
+  --modal-bg:rgba(13,16,27,.97);
+  --shadow:0 20px 50px rgba(0,0,0,.45);
+  --ok:#34d399;--warn:#fbbf24;--bad:#f87171;
+
+  margin:0;
+  font-family:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  color:var(--text);
+  background:linear-gradient(135deg,var(--g1),var(--g2),var(--g3),var(--g4));
+  background-size:400% 400%;
+  animation:bgShift 26s ease infinite;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  transition:color .3s ease;
+}
 @keyframes bgShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
-.animated-bg{background-size:400% 400%;animation:bgShift 15s ease infinite}
-.tab{transition:all 0.3s ease;position:relative;overflow:hidden}
-.tab::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);transition:left 0.5s ease}
-.tab:hover::before{left:100%}
-.tab:hover{transform:translateX(5px);box-shadow:0 0 20px rgba(255,255,255,0.3)}
-.popup,.popup2,.popup-theme,.popup-infinity,.popup-eternity{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:450px;padding:25px;display:none;flex-direction:column;border-radius:15px;box-shadow:0 0 30px rgba(0,0,0,0.8);opacity:0;transition:opacity 0.3s ease;backdrop-filter:blur(15px);z-index:1000;border:2px solid rgba(255,255,255,0.3);background:rgba(0,0,0,0.92)}
-.popup.visible,.popup2.visible,.popup-theme.visible,.popup-infinity.visible,.popup-eternity.visible{display:flex;opacity:1}
-.popup{width:400px;padding:20px;text-align:center;font-size:1.1rem;font-weight:bold}
-.popup-infinity,.popup-eternity{width:700px;min-height:350px;justify-content:center;align-items:center}
-.popup-infinity{border-color:#8b5cf6}
-.popup-eternity{border-color:#00e870}
-.typing-text{font-size:1.2rem;line-height:1.8;color:#a78bfa;text-align:center;margin-bottom:30px;min-height:150px}
-.typing-text-et{background:linear-gradient(90deg,#00e870,#00aede,#00ba54);background-size:200% 200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:grad 3s ease infinite}
-.achievement{background:linear-gradient(135deg,#064e3b,#065f46);border:2px solid #10b981;width:100%;padding:16px;display:flex;align-items:center;justify-content:space-between;border-radius:10px;margin-top:10px;transition:all 0.3s;box-shadow:0 4px 6px rgba(0,0,0,0.3);font-size:1rem;font-weight:bold}
-.achievement.completed{background:linear-gradient(135deg,#10b981,#34d399);color:#000}
-.upgrade-card{background:rgba(255,255,255,0.05);border:2px solid rgba(255,255,255,0.2);border-radius:15px;padding:16px;transition:all 0.3s;backdrop-filter:blur(10px)}
-.upgrade-card:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,0,0,0.5);border-color:rgba(255,255,255,0.5)}
-.upgrade-btn{padding:10px 20px;border:2px solid;border-radius:10px;font-weight:bold;transition:all 0.3s;cursor:pointer;background:rgba(255,255,255,0.1);text-transform:uppercase;letter-spacing:1px;font-size:0.85rem}
-.upgrade-btn:hover:not(:disabled){transform:scale(1.05);box-shadow:0 0 20px currentColor}
-.upgrade-btn:disabled{opacity:0.4;cursor:not-allowed}
-.theme-btn{width:55px;height:55px;border-radius:50%;border:3px solid #fff;margin:8px;cursor:pointer;transition:all 0.3s;position:relative}
-.theme-btn:hover{transform:scale(1.2);box-shadow:0 0 20px currentColor}
-.theme-btn.active::after{content:'✓';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:26px;color:#fff;text-shadow:0 0 10px #000}
-.stat-display{background:linear-gradient(135deg,rgba(255,255,255,0.1),rgba(255,255,255,0.05));border-radius:15px;padding:25px;margin:15px 0;border:2px solid rgba(255,255,255,0.2);box-shadow:0 8px 16px rgba(0,0,0,0.3)}
-.prestige-btn{border:3px solid;padding:16px 32px;border-radius:15px;font-size:1.3rem;font-weight:bold;color:#fff;cursor:pointer;transition:all 0.3s;text-transform:uppercase;letter-spacing:2px}
-.prestige-btn:hover:not(:disabled){transform:translateY(-3px)}
-.prestige-btn:disabled{opacity:0.4;cursor:not-allowed;background:#4b5563!important}
-.version{position:fixed;bottom:10px;left:10px;color:rgba(255,255,255,0.5);text-shadow:0 0 5px rgba(255,255,255,0.5);font-size:0.85rem}
-.hidden{display:none!important}
-.grid-upgrades{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px;margin-top:15px}
-.machine-card{background:linear-gradient(135deg,rgba(255,255,255,0.1),rgba(255,255,255,0.05));border:3px solid;border-radius:15px;padding:15px;text-align:center;transition:all 0.3s}
-.machine-card:hover{transform:scale(1.03);box-shadow:0 0 25px currentColor}
-.machine-card.locked{opacity:0.4;filter:grayscale(100%)}
-.nerf-indicator{background:rgba(255,0,0,0.2);border:2px solid #ff0000;padding:10px;border-radius:10px;margin-top:10px;font-weight:bold}
-@keyframes grad{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
-.infinity-text{background:linear-gradient(90deg,#8b5cf6,#ec4899,#8b5cf6);background-size:200% 200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:grad 3s ease infinite}
-.eternity-text{background:linear-gradient(90deg,#00e870,#00aede,#00ba54,#00e870);background-size:200% 200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:grad 3s ease infinite}
-.rainbow-text{background:linear-gradient(90deg,red,orange,yellow,green,blue,purple,pink);background-size:200% 200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:grad 3s ease infinite}
-.scrollable-content{max-height:calc(100vh - 40px);overflow-y:auto;padding-right:10px}
-.scrollable-content::-webkit-scrollbar{width:8px}
-.scrollable-content::-webkit-scrollbar-track{background:rgba(255,255,255,0.05);border-radius:10px}
-.scrollable-content::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:10px}
-.sidebar-tabs{max-height:calc(100vh - 40px);overflow-y:auto}
-.sidebar-tabs::-webkit-scrollbar{width:6px}
-.sidebar-tabs::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:10px}
-/* Themes */
-.theme-red{background:linear-gradient(135deg,#7f1d1d,#991b1b,#b91c1c,#7f1d1d);color:#fca5a5}
-.theme-red .text-primary{color:#ef4444!important}.theme-red .text-secondary{color:#fca5a5!important}
-.theme-orange{background:linear-gradient(135deg,#7c2d12,#9a3412,#c2410c,#7c2d12);color:#fdba74}
-.theme-orange .text-primary{color:#f97316!important}.theme-orange .text-secondary{color:#fdba74!important}
-.theme-yellow{background:linear-gradient(135deg,#713f12,#854d0e,#a16207,#713f12);color:#fde047}
-.theme-yellow .text-primary{color:#eab308!important}.theme-yellow .text-secondary{color:#fde047!important}
-.theme-green{background:linear-gradient(135deg,#14532d,#166534,#15803d,#14532d);color:#86efac}
-.theme-green .text-primary{color:#22c55e!important}.theme-green .text-secondary{color:#86efac!important}
-.theme-blue{background:linear-gradient(135deg,#1e3a8a,#1e40af,#2563eb,#1e3a8a);color:#93c5fd}
-.theme-blue .text-primary{color:#3b82f6!important}.theme-blue .text-secondary{color:#93c5fd!important}
-.theme-purple{background:linear-gradient(135deg,#581c87,#6b21a8,#7c3aed,#581c87);color:#d8b4fe}
-.theme-purple .text-primary{color:#a855f7!important}.theme-purple .text-secondary{color:#d8b4fe!important}
-.theme-pink{background:linear-gradient(135deg,#831843,#9f1239,#be123c,#831843);color:#fbcfe8}
-.theme-pink .text-primary{color:#ec4899!important}.theme-pink .text-secondary{color:#fbcfe8!important}
-.theme-brown{background:linear-gradient(135deg,#3e2723,#4e342e,#5d4037,#3e2723);color:#d7ccc8}
-.theme-brown .text-primary{color:#a1887f!important}.theme-brown .text-secondary{color:#d7ccc8!important}
-.theme-black{background:linear-gradient(135deg,#000,#111,#1a1a2e,#000);color:#e5e5e5}
-.theme-black .text-primary{color:#fff!important}.theme-black .text-secondary{color:#d1d5db!important}
-.theme-white{background:linear-gradient(135deg,#e5e5e5,#f5f5f5,#fafafa,#e5e5e5);color:#1a1a1a}
-.theme-white .text-primary{color:#000!important}.theme-white .text-secondary{color:#374151!important}
-.theme-white .stat-display,.theme-white .upgrade-card{background:rgba(0,0,0,0.05);border-color:rgba(0,0,0,0.2)}
-/* Code editor */
-.code-editor{width:100%;min-height:300px;background:#0d1117;color:#c9d1d9;border:2px solid #30363d;border-radius:12px;padding:15px;font-family:'Fira Code','Courier New',monospace;font-size:14px;line-height:1.6;resize:vertical;outline:none;tab-size:2}
-.code-editor:focus{border-color:#58a6ff}
-.console-output{width:100%;height:200px;background:#0d1117;color:#8b949e;border:2px solid #30363d;border-radius:12px;padding:15px;font-family:'Fira Code','Courier New',monospace;font-size:13px;line-height:1.5;overflow-y:auto;white-space:pre-wrap}
-.console-output .log-info{color:#58a6ff}
-.console-output .log-success{color:#3fb950}
-.console-output .log-error{color:#f85149}
-.console-output .log-warn{color:#d29922}
-.doc-section{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:15px;margin:10px 0}
-.doc-section code{background:rgba(255,255,255,0.1);padding:2px 6px;border-radius:4px;font-family:'Fira Code','Courier New',monospace;font-size:0.9em}
+@keyframes gradShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--c,#fff)}70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
+
+/* ============================================================
+   THEMES
+   ============================================================ */
+body.theme-red{
+  --g1:#240808;--g2:#450f0f;--g3:#7f1d1d;--g4:#240808;
+  --text:#fdf2f2;--dim:#f0bcbc;--faint:#cf9191;
+  --accent:#ef4444;--accent-2:#b91c1c;--on-accent:#fff;--glow:rgba(239,68,68,.22);
+  --panel:rgba(38,8,8,.5);--modal-bg:rgba(34,7,7,.97);
+}
+body.theme-orange{
+  --g1:#241006;--g2:#4a1d09;--g3:#9a3412;--g4:#241006;
+  --text:#fff4ec;--dim:#f7c6a3;--faint:#d29a74;
+  --accent:#f97316;--accent-2:#c2410c;--on-accent:#1a0d04;--glow:rgba(249,115,22,.22);
+  --panel:rgba(40,16,6,.5);--modal-bg:rgba(36,14,5,.97);
+}
+body.theme-yellow{
+  --g1:#1e1604;--g2:#3d2c06;--g3:#854d0e;--g4:#1e1604;
+  --text:#fffbe8;--dim:#f6e2a0;--faint:#cbb06a;
+  --accent:#eab308;--accent-2:#a16207;--on-accent:#1a1405;--glow:rgba(234,179,8,.2);
+  --panel:rgba(34,26,5,.5);--modal-bg:rgba(30,23,4,.97);
+}
+body.theme-green{
+  --g1:#042016;--g2:#0a3a26;--g3:#166534;--g4:#042016;
+  --text:#effdf5;--dim:#a7e6c4;--faint:#74bd98;
+  --accent:#22c55e;--accent-2:#15803d;--on-accent:#04180e;--glow:rgba(34,197,94,.2);
+  --panel:rgba(5,28,19,.5);--modal-bg:rgba(5,26,18,.97);
+}
+body.theme-blue{
+  --g1:#050b22;--g2:#0b1a45;--g3:#1e40af;--g4:#050b22;
+  --text:#eff5ff;--dim:#b3ccf5;--faint:#7e9ccc;
+  --accent:#3b82f6;--accent-2:#1d4ed8;--on-accent:#fff;--glow:rgba(59,130,246,.22);
+  --panel:rgba(6,12,34,.5);--modal-bg:rgba(6,11,30,.97);
+}
+body.theme-purple{
+  --g1:#140826;--g2:#2a0f4a;--g3:#6b21a8;--g4:#140826;
+  --text:#f8f1ff;--dim:#d9bcf5;--faint:#ad8dcb;
+  --accent:#a855f7;--accent-2:#7e22ce;--on-accent:#fff;--glow:rgba(168,85,247,.22);
+  --panel:rgba(22,10,38,.5);--modal-bg:rgba(20,9,34,.97);
+}
+body.theme-pink{
+  --g1:#230712;--g2:#450d24;--g3:#9f1239;--g4:#230712;
+  --text:#fff1f6;--dim:#f5bcd2;--faint:#cf8fa9;
+  --accent:#ec4899;--accent-2:#be123c;--on-accent:#fff;--glow:rgba(236,72,153,.22);
+  --panel:rgba(38,8,20,.5);--modal-bg:rgba(34,7,18,.97);
+}
+body.theme-brown{
+  --g1:#1b100d;--g2:#32211c;--g3:#5d4037;--g4:#1b100d;
+  --text:#fbf5f2;--dim:#dcc9c1;--faint:#a9938b;
+  --accent:#a1887f;--accent-2:#6d4c41;--on-accent:#170f0c;--glow:rgba(161,136,127,.2);
+  --panel:rgba(26,17,14,.55);--modal-bg:rgba(24,16,13,.97);
+}
+body.theme-white{
+  --g1:#e9eef7;--g2:#f9fbfd;--g3:#e3eaf5;--g4:#f2f6fc;
+  --text:#0f172a;--dim:#4b5563;--faint:#64748b;
+  --accent:#0f172a;--accent-2:#475569;--on-accent:#fff;--glow:rgba(15,23,42,.10);
+  --surface:rgba(255,255,255,.72);
+  --surface-2:rgba(15,23,42,.06);
+  --surface-3:rgba(15,23,42,.11);
+  --border:rgba(15,23,42,.12);
+  --border-strong:rgba(15,23,42,.26);
+  --panel:rgba(255,255,255,.62);
+  --modal-bg:rgba(255,255,255,.98);
+  --shadow:0 18px 40px rgba(15,23,42,.13);
+  --ok:#15803d;--warn:#b45309;--bad:#b91c1c;
+}
+
+/* ============================================================
+   LAYER ACCENTS (upgrade colours / tabs / prestige cards)
+   ============================================================ */
+.layer-hz{--c:var(--text);--on-c:var(--on-accent)}
+.layer-red{--c:#f87171;--on-c:#220707}
+.layer-orange{--c:#fb923c;--on-c:#221004}
+.layer-yellow{--c:#facc15;--on-c:#221a04}
+.layer-green{--c:#4ade80;--on-c:#04200f}
+.layer-blue{--c:#60a5fa;--on-c:#04122b}
+.layer-purple{--c:#c084fc;--on-c:#180826}
+.layer-teal{--c:#2dd4bf;--on-c:#04201d}
+.layer-pink{--c:#f472b6;--on-c:#26081a}
+.layer-brown{--c:#a1887f;--on-c:#170f0c}
+.layer-mono{--c:#9aa4b2;--on-c:#0a0c14}
+.layer-rainbow{--c:#ec4899;--on-c:#fff}
+body.theme-white .layer-red{--c:#dc2626;--on-c:#fff}
+body.theme-white .layer-orange{--c:#c2410c;--on-c:#fff}
+body.theme-white .layer-yellow{--c:#a16207;--on-c:#fff}
+body.theme-white .layer-green{--c:#15803d;--on-c:#fff}
+body.theme-white .layer-blue{--c:#1d4ed8;--on-c:#fff}
+body.theme-white .layer-purple{--c:#7e22ce;--on-c:#fff}
+body.theme-white .layer-teal{--c:#0f766e;--on-c:#fff}
+body.theme-white .layer-pink{--c:#be185d;--on-c:#fff}
+body.theme-white .layer-brown{--c:#6d4c41;--on-c:#fff}
+body.theme-white .layer-mono{--c:#475569;--on-c:#fff}
+body.theme-white .layer-rainbow{--c:#be185d;--on-c:#fff}
+body.theme-white .layer-hz{--c:var(--text);--on-c:#fff}
+
+/* ============================================================
+   SHELL
+   ============================================================ */
+#app{display:flex;height:100vh;height:100dvh}
+
+.sidebar{
+  flex:0 0 var(--sidebar-w);width:var(--sidebar-w);
+  display:flex;flex-direction:column;gap:12px;
+  padding:18px 14px 14px;
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  z-index:3;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 4px 8px}
+.brand-mark{
+  display:grid;place-items:center;width:38px;height:38px;flex:0 0 auto;
+  border-radius:12px;font-size:1rem;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  color:var(--on-accent);
+  box-shadow:0 8px 20px rgba(0,0,0,.28);
+}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.brand-name{font-size:1rem;font-weight:800;letter-spacing:.01em}
+.brand-sub{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+
+.tabs{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:2px;scrollbar-width:thin}
+.tab{
+  position:relative;display:flex;align-items:center;gap:10px;width:100%;
+  padding:10px 12px;border:1px solid transparent;border-radius:11px;
+  background:transparent;color:var(--dim);
+  font-size:.92rem;font-weight:600;text-align:left;cursor:pointer;
+  transition:background var(--tr),color var(--tr),border-color var(--tr);
+  user-select:none;
+}
+.tab:hover{background:var(--surface);color:var(--text);border-color:var(--border)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tab-icon{width:18px;flex:0 0 auto;text-align:center;color:var(--c);font-size:.95rem}
+.tab-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab[aria-current="true"]{background:var(--surface-2);color:var(--text);border-color:var(--border);font-weight:700}
+.tab[aria-current="true"]::before{
+  content:'';position:absolute;left:-1px;top:22%;bottom:22%;width:3px;
+  border-radius:0 4px 4px 0;background:var(--c);
+}
+.tab-ready{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--c);animation:pulse 2s ease-out infinite}
+.sidebar-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-top:10px;border-top:1px solid var(--border);
+  font-size:.7rem;color:var(--faint);letter-spacing:.03em;
+}
+.version-chip{padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-weight:700}
+.save-note{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.content{
+  flex:1;min-width:0;min-height:0;overflow-y:auto;
+  padding:26px clamp(16px,3vw,36px) 48px;
+  scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;
+}
+.page{max-width:1060px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.page-head h1{display:flex;align-items:center;gap:10px;font-size:1.7rem;font-weight:800;letter-spacing:-.015em}
+.page-head h1 i{font-size:1.05rem;color:var(--accent)}
+.page-head p{margin-top:5px;font-size:.92rem;color:var(--dim)}
+
+/* ============================================================
+   COMPONENTS
+   ============================================================ */
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.section-title{
+  display:flex;align-items:center;gap:8px;margin-top:2px;
+  font-size:.76rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);
+}
+
+/* hero stat */
+.hero{
+  position:relative;overflow:hidden;text-align:center;
+  padding:26px 20px 22px;border-radius:var(--radius);
+  background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);
+}
+.hero::after{
+  content:'';position:absolute;left:-10%;right:-10%;top:-120px;height:240px;
+  background:radial-gradient(closest-side,var(--glow),transparent 75%);
+  pointer-events:none;
+}
+.hero-label{position:relative;font-size:.76rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.hero-value{position:relative;margin:6px 0 2px;font-size:clamp(2rem,5vw,3.2rem);font-weight:800;letter-spacing:-.025em;line-height:1.15;word-break:break-word}
+.hero-unit{margin-left:10px;font-size:.42em;font-weight:700;letter-spacing:0;color:var(--dim)}
+.hero-sub{position:relative;font-size:1rem;color:var(--dim)}
+.hero-sub b{color:var(--text)}
+.hero-compact{padding:18px 20px}
+
+/* progress */
+.goal{position:relative;max-width:520px;margin:16px auto 0}
+.goal-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;font-size:.78rem;color:var(--dim)}
+.bar{height:8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .3s ease}
+
+/* cards grid */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px}
+
+/* upgrade card */
+.upg{
+  display:flex;flex-direction:column;gap:12px;padding:14px;
+  border-left:3px solid var(--c);
+  transition:box-shadow var(--tr),transform var(--tr);
+}
+.upg:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(0,0,0,.3)}
+.upg-top{display:flex;align-items:flex-start;gap:10px}
+.upg-icon{
+  display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;
+  border-radius:10px;background:var(--surface-2);border:1px solid var(--border);
+  color:var(--c);font-size:.88rem;
+}
+.upg-info{flex:1;min-width:0}
+.upg-name{font-size:.97rem;font-weight:700;line-height:1.25}
+.upg-desc{margin-top:3px;font-size:.77rem;line-height:1.4;color:var(--dim)}
+.upg-lv{
+  flex:0 0 auto;padding:3px 8px;border-radius:999px;white-space:nowrap;
+  font-size:.68rem;font-weight:800;letter-spacing:.04em;
+  color:var(--c);background:var(--surface-2);border:1px solid var(--border);
+}
+.upg-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
+.upg-cost{font-size:.74rem;color:var(--faint);display:flex;flex-direction:column;line-height:1.3}
+.upg-cost b{font-size:.88rem;color:var(--text);font-weight:700}
+.upg-btns{display:flex;gap:6px}
+
+/* buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:8px 14px;border-radius:9px;
+  border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);
+  font-size:.75rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  cursor:pointer;white-space:nowrap;user-select:none;
+  transition:background var(--tr),border-color var(--tr),color var(--tr),transform var(--tr),opacity var(--tr),filter var(--tr);
+}
+.btn:hover:not(:disabled){background:var(--surface-3);border-color:var(--accent)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn-lg{padding:12px 22px;font-size:.84rem;border-radius:11px}
+.btn-primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  border-color:transparent;color:var(--on-accent);
+  box-shadow:0 10px 24px rgba(0,0,0,.24);
+}
+.btn-primary:hover:not(:disabled){filter:brightness(1.1);border-color:transparent;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.btn-layer{background:var(--c);border-color:transparent;color:var(--on-c);box-shadow:0 10px 24px rgba(0,0,0,.2)}
+.btn-layer:hover:not(:disabled){filter:brightness(1.1);background:var(--c);border-color:transparent}
+.btn-buy{border-color:var(--c);color:var(--c);background:transparent;padding:7px 12px;font-size:.71rem}
+.btn-buy:hover:not(:disabled){background:var(--c);color:var(--on-c);border-color:var(--c)}
+.btn-ok{border-color:var(--ok);color:var(--ok);background:transparent}
+.btn-ok:hover:not(:disabled){background:rgba(52,211,153,.14);border-color:var(--ok);color:var(--ok)}
+.btn-bad{border-color:var(--bad);color:var(--bad);background:transparent}
+.btn-bad:hover:not(:disabled){background:rgba(248,113,113,.14);border-color:var(--bad);color:var(--bad)}
+
+/* prestige panel */
+.prestige{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;
+  border-left:4px solid var(--c);
+}
+.prestige-body{min-width:0;flex:1 1 260px}
+.prestige-body h2{display:flex;align-items:center;gap:9px;font-size:1.02rem;font-weight:800}
+.prestige-body h2 i{color:var(--c)}
+.prestige-body p{margin-top:5px;font-size:.85rem;line-height:1.5;color:var(--dim)}
+.prestige-body p b{color:var(--text)}
+.prestige-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* warning chip */
+.warn{
+  display:inline-flex;align-items:center;gap:7px;margin-top:12px;
+  padding:6px 12px;border-radius:999px;
+  font-size:.76rem;font-weight:700;color:var(--warn);
+  background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.4);
+}
+
+/* machines */
+.mach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.machine{text-align:center;border-left:3px solid var(--c);transition:transform var(--tr),box-shadow var(--tr),opacity var(--tr),filter var(--tr)}
+.machine:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(0,0,0,.3)}
+.machine.locked{opacity:.5;filter:grayscale(.85)}
+.m-icon{font-size:1.5rem;color:var(--c)}
+.m-name{margin-top:6px;font-size:1rem;font-weight:800;color:var(--c)}
+.m-meta{margin-top:5px;font-size:.75rem;line-height:1.5;color:var(--dim)}
+.m-state{
+  display:inline-block;margin-top:11px;padding:3px 10px;border-radius:999px;
+  font-size:.66rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase;
+  color:var(--dim);border:1px solid var(--border);background:var(--surface-2);
+}
+.machine:not(.locked) .m-state{color:var(--c);border-color:var(--c)}
+
+/* achievements */
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.ach{display:flex;align-items:center;gap:12px;padding:13px 15px;border-radius:12px}
+.ach-icon{
+  display:grid;place-items:center;width:32px;height:32px;flex:0 0 auto;
+  border-radius:50%;border:1px solid var(--border);background:var(--surface-2);
+  color:var(--faint);font-size:.78rem;
+}
+.ach h3{font-size:.92rem;font-weight:700}
+.ach p{margin-top:2px;font-size:.76rem;color:var(--dim)}
+.ach.done{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.1)}
+.ach.done .ach-icon{color:var(--ok);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.16)}
+
+/* automator */
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.status{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600;color:var(--dim)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+.dot.off{background:var(--bad);box-shadow:0 0 0 3px rgba(248,113,113,.16)}
+.editor{
+  display:block;width:100%;min-height:250px;resize:vertical;
+  padding:14px;border-radius:12px;border:1px solid #253040;
+  background:#0b1017;color:#c9d1d9;
+  font-family:var(--mono);font-size:13px;line-height:1.65;
+  outline:none;tab-size:2;transition:border-color var(--tr),box-shadow var(--tr);
+}
+.editor:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.2)}
+.console-head{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 7px;font-size:.72rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--faint)}
+.console{
+  height:190px;overflow-y:auto;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--border);background:rgba(0,0,0,.42);
+  font-family:var(--mono);font-size:12.5px;line-height:1.6;white-space:pre-wrap;
+  scrollbar-width:thin;
+}
+body.theme-white .console{background:rgba(15,23,42,.92);color:#c9d1d9;border-color:rgba(15,23,42,.35)}
+.log{padding:1px 0}
+.log-info{color:#7ab7ff}
+.log-success{color:#4ade80}
+.log-error{color:#f87171}
+.log-warn{color:#fbbf24}
+.console-empty{color:rgba(148,163,184,.75);font-style:italic}
+
+/* docs */
+details.doc{padding:0;overflow:hidden}
+details.doc>summary{
+  display:flex;align-items:center;gap:9px;padding:16px 18px;
+  list-style:none;cursor:pointer;font-size:.95rem;font-weight:800;user-select:none;
+}
+details.doc>summary::-webkit-details-marker{display:none}
+details.doc>summary::after{content:'\25BE';margin-left:auto;color:var(--faint);transition:transform var(--tr)}
+details.doc[open]>summary::after{transform:rotate(180deg)}
+.doc-body{display:flex;flex-direction:column;gap:16px;padding:0 18px 18px}
+.doc-group h4{margin-bottom:8px;font-size:.72rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--faint)}
+.doc-list{display:flex;flex-direction:column;gap:6px;font-size:.82rem;line-height:1.5;color:var(--dim)}
+.doc-list code,.doc-body code{
+  padding:1px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface-2);
+  font-family:var(--mono);font-size:.86em;color:var(--text);
+}
+.doc-example{
+  padding:12px 14px;border-radius:10px;overflow-x:auto;
+  background:rgba(0,0,0,.4);border:1px solid var(--border);
+  color:#c9d1d9;font-family:var(--mono);font-size:.8rem;line-height:1.65;
+}
+
+/* settings */
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.settings-card h2{display:flex;align-items:center;gap:9px;font-size:1rem;font-weight:800}
+.settings-card h2 i{color:var(--accent)}
+.settings-card>p{margin-top:7px;font-size:.83rem;line-height:1.55;color:var(--dim)}
+.settings-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.settings-card.danger{border-color:rgba(248,113,113,.4)}
+.settings-card.danger h2 i{color:var(--bad)}
+
+/* changelog */
+.version-card{display:flex;flex-direction:column;gap:10px;border-left:3px solid var(--border-strong)}
+.version-card.latest{border-left-color:var(--ok);background:rgba(52,211,153,.07)}
+.version-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.version-title{font-size:1.02rem;font-weight:800}
+.version-tag{
+  padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);
+  font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
+}
+.version-card.latest .version-tag{color:var(--ok);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.13)}
+.changelog-list{display:flex;flex-direction:column;gap:6px;font-size:.85rem;line-height:1.5;color:var(--dim)}
+.changelog-list li{display:flex;gap:9px}
+.changelog-list li::before{content:'\25B8';flex:0 0 auto;color:var(--accent)}
+
+/* about */
+.about-text{display:flex;flex-direction:column;gap:12px;max-width:720px;margin:0 auto;font-size:.95rem;line-height:1.75;color:var(--dim);text-align:left}
+.about-text strong{color:var(--text)}
+.signature{margin-top:12px;text-align:center;font-size:clamp(1.3rem,3vw,1.8rem);font-weight:800}
+
+/* forms */
+.field{
+  display:block;width:100%;padding:11px 13px;border-radius:11px;
+  border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text);
+  font:inherit;font-size:.9rem;outline:none;
+  transition:border-color var(--tr),box-shadow var(--tr);
+}
+.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--surface-2)}
+.field::placeholder{color:var(--faint);opacity:1}
+.field-area{min-height:130px;resize:vertical;font-family:var(--mono);font-size:.78rem;line-height:1.5}
+
+/* gradient text */
+.rainbow-text{
+  background:linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#60a5fa,#c084fc,#f472b6);
+  background-size:200% 200%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  animation:gradShift 6s ease infinite;
+}
+body.theme-white .rainbow-text{filter:brightness(.7) saturate(1.8)}
+.layer-rainbow .m-name{
+  background:linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#60a5fa,#c084fc,#f472b6);
+  background-size:200% 200%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  animation:gradShift 6s ease infinite;
+}
+
+/* ============================================================
+   MODALS / TOAST
+   ============================================================ */
+.modal{
+  position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;
+  background:rgba(4,6,14,.6);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  opacity:0;visibility:hidden;
+  transition:opacity .2s ease,visibility .2s ease;
+}
+body.theme-white .modal{background:rgba(15,23,42,.35)}
+.modal.open{opacity:1;visibility:visible}
+.modal-card{
+  width:min(460px,100%);
+  max-height:calc(100vh - 40px);
+  max-height:calc(100dvh - 40px);
+  overflow-y:auto;
+  padding:22px;border-radius:20px;
+  background:var(--modal-bg);border:1px solid var(--border-strong);
+  box-shadow:0 30px 80px rgba(0,0,0,.55);
+  transform:translateY(12px) scale(.985);
+  transition:transform .22s cubic-bezier(.2,.8,.25,1);
+  scrollbar-width:thin;
+}
+.modal.open .modal-card{transform:none}
+.modal-card.wide{width:min(620px,100%)}
+.modal-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.modal-icon{
+  display:grid;place-items:center;width:40px;height:40px;flex:0 0 auto;
+  border-radius:12px;border:1px solid var(--border);background:var(--surface-2);
+  color:var(--accent);font-size:.95rem;
+}
+.modal-head h2{font-size:1.1rem;font-weight:800}
+.modal-head p{margin-top:2px;font-size:.82rem;color:var(--dim)}
+.modal-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
+
+/* typed dialogs */
+.dialog-text{
+  min-height:130px;font-size:1rem;line-height:1.75;text-align:center;
+  color:var(--dim);white-space:pre-wrap;
+}
+.dialog-text.grad-inf{
+  font-weight:600;
+  background:linear-gradient(90deg,#c084fc,#f472b6,#c084fc);background-size:200% 200%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  animation:gradShift 4s ease infinite;
+}
+.dialog-text.grad-et{
+  font-weight:600;
+  background:linear-gradient(90deg,#4ade80,#22d3ee,#4ade80);background-size:200% 200%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  animation:gradShift 4s ease infinite;
+}
+.modal-card.dialog-card{text-align:center}
+.modal-card.dialog-card .modal-actions{justify-content:center}
+body.theme-white .dialog-text.grad-inf{background-image:linear-gradient(90deg,#7e22ce,#be185d,#7e22ce)}
+body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15803d,#0e7490,#15803d)}
+
+/* theme swatches */
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;justify-items:center}
+.swatch{
+  display:flex;flex-direction:column;align-items:center;gap:7px;padding:4px;
+  background:none;border:0;border-radius:12px;cursor:pointer;color:var(--dim);
+  transition:color var(--tr),transform var(--tr);
+}
+.swatch:hover{transform:translateY(-2px);color:var(--text)}
+.swatch:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.swatch-dot{
+  width:42px;height:42px;border-radius:50%;
+  background:linear-gradient(135deg,var(--s1),var(--s2));
+  border:2px solid var(--border-strong);
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.1);
+  transition:box-shadow var(--tr);
+}
+.swatch[aria-pressed="true"]{color:var(--text)}
+.swatch[aria-pressed="true"] .swatch-dot{box-shadow:0 0 0 3px var(--modal-bg),0 0 0 5px var(--text)}
+.swatch-name{font-size:.71rem;font-weight:700}
+
+/* welcome */
+.welcome-card{width:min(560px,100%);text-align:center}
+.welcome-badge{
+  display:grid;place-items:center;width:56px;height:56px;margin:0 auto 14px;
+  border-radius:18px;font-size:1.35rem;color:var(--on-accent);
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  box-shadow:0 14px 34px rgba(0,0,0,.3);
+}
+.welcome-card h2{font-size:1.32rem;font-weight:800;line-height:1.3}
+.welcome-lead{
+  margin-top:14px;padding:14px 16px;border-radius:12px;text-align:left;
+  font-size:.95rem;line-height:1.7;color:var(--text);
+  background:var(--surface-2);border:1px solid var(--border);border-left:3px solid var(--accent);
+}
+.welcome-list{display:flex;flex-direction:column;gap:8px;margin-top:15px;list-style:none;text-align:left;font-size:.86rem;line-height:1.5;color:var(--dim)}
+.welcome-list li{display:flex;gap:9px;align-items:flex-start}
+.welcome-list i{flex:0 0 auto;margin-top:3px;font-size:.78rem;color:var(--ok)}
+.welcome-card .modal-actions{justify-content:center}
+.welcome-foot{margin-top:12px;font-size:.73rem;letter-spacing:.05em;color:var(--faint)}
+
+/* toast */
+.toast{
+  position:fixed;top:16px;left:50%;z-index:90;
+  display:flex;align-items:center;gap:9px;
+  max-width:min(92vw,460px);padding:11px 18px;border-radius:999px;
+  background:var(--modal-bg);border:1px solid var(--border-strong);
+  box-shadow:var(--shadow);
+  font-size:.87rem;font-weight:600;color:var(--text);
+  opacity:0;pointer-events:none;transform:translate(-50%,-14px);
+  transition:opacity .22s ease,transform .22s ease;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast i{font-size:.95rem;color:var(--accent)}
+.toast.success{border-color:rgba(52,211,153,.55)}
+.toast.success i{color:var(--ok)}
+.toast.error{border-color:rgba(248,113,113,.55)}
+.toast.error i{color:var(--bad)}
+
+/* scrollbars */
+.content::-webkit-scrollbar,.tabs::-webkit-scrollbar,.modal-card::-webkit-scrollbar,.console::-webkit-scrollbar{width:8px;height:8px}
+.content::-webkit-scrollbar-track,.tabs::-webkit-scrollbar-track,.modal-card::-webkit-scrollbar-track,.console::-webkit-scrollbar-track{background:transparent}
+.content::-webkit-scrollbar-thumb,.tabs::-webkit-scrollbar-thumb,.modal-card::-webkit-scrollbar-thumb,.console::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:999px}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width:900px){
+  #app{flex-direction:column}
+  .sidebar{
+    flex:0 0 auto;width:100%;
+    gap:10px;padding:12px 12px 8px;
+    border-right:none;border-bottom:1px solid var(--border);
+  }
+  .brand{padding:0 2px}
+  .brand-mark{width:32px;height:32px;border-radius:10px;font-size:.85rem}
+  .brand-name{font-size:.92rem}
+  .brand-sub{font-size:.62rem}
+  .tabs{flex-direction:row;flex:0 0 auto;gap:6px;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
+  .tab{width:auto;flex:0 0 auto;padding:8px 12px;font-size:.83rem;gap:7px}
+  .tab[aria-current="true"]::before{left:22%;right:22%;top:auto;bottom:-1px;width:auto;height:3px;border-radius:4px 4px 0 0}
+  .sidebar-foot{display:none}
+  .content{padding:18px 14px 40px}
+  .page{gap:14px}
+  .page-head h1{font-size:1.4rem}
+  .hero-value{font-size:2rem}
+  .prestige{flex-direction:column;align-items:stretch}
+  .prestige .btn{width:100%}
+  .modal-card{padding:18px}
+  .toast{top:auto;bottom:18px;transform:translate(-50%,14px)}
+  .toast.show{transform:translate(-50%,0)}
+}
+@media (max-width:520px){
+  .card-grid,.settings-grid,.ach-grid{grid-template-columns:1fr}
+  .mach-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .toast{font-size:.8rem;padding:10px 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  body{animation:none!important}
+}
 </style>
 </head>
-<body class="theme-black animated-bg font-sans h-screen overflow-hidden">
-<div class="flex h-full">
-<!-- Sidebar -->
-<div class="w-1/5 bg-black bg-opacity-50 p-4 border-r-2 border-white border-opacity-20">
-<div class="sidebar-tabs flex flex-col space-y-2" id="sidebar-tabs"></div>
+<body class="theme-black">
+
+<div id="app">
+  <!-- ===== Sidebar ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark"><i class="fas fa-wave-square" aria-hidden="true"></i></span>
+      <div class="brand-text">
+        <span class="brand-name">Hertz</span>
+        <span class="brand-sub">Incremental</span>
+      </div>
+    </div>
+    <nav class="tabs" id="sidebar-tabs" aria-label="Game sections"></nav>
+    <div class="sidebar-foot">
+      <span class="version-chip" id="version-chip">v0.4.46a</span>
+      <span class="save-note" id="save-note">Autosave on</span>
+    </div>
+  </aside>
+
+  <!-- ===== Main content ===== -->
+  <main class="content" id="main-content" tabindex="-1"></main>
 </div>
-<!-- Main Content -->
-<div class="flex-1 p-6 scrollable-content" id="main-content"></div>
+
+<!-- ===== Toast ===== -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ===== Load save ===== -->
+<div id="modal-load" class="modal" data-closable role="dialog" aria-modal="true" aria-labelledby="load-title" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span class="modal-icon"><i class="fas fa-upload" aria-hidden="true"></i></span>
+      <div>
+        <h2 id="load-title">Load save</h2>
+        <p>Paste a save you exported earlier.</p>
+      </div>
+    </div>
+    <textarea id="save-input" class="field field-area" rows="6" spellcheck="false" placeholder="Paste your save JSON here…"></textarea>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeModal('modal-load')">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="loadGameFromInput()"><i class="fas fa-check" aria-hidden="true"></i> Load save</button>
+    </div>
+  </div>
 </div>
-<!-- Popups -->
-<div id="popup" class="popup"></div>
-<div id="popup2" class="popup2">
-<div class="text-white text-xl font-bold mb-4"><i class="fas fa-upload"></i> Load Save</div>
-<input id="save-input" type="text" placeholder="Paste your save here..." class="mt-2 p-3 rounded-lg bg-gray-700 text-white w-full border-2 border-gray-500 outline-none">
-<div class="flex space-x-4 mt-5">
-<button onclick="loadGameFromInput()" class="upgrade-btn border-green-400 text-green-400 flex-1">SUBMIT</button>
-<button onclick="document.getElementById('popup2').classList.remove('visible')" class="upgrade-btn border-red-400 text-red-400 flex-1">CANCEL</button>
+
+<!-- ===== Theme ===== -->
+<div id="modal-theme" class="modal" data-closable role="dialog" aria-modal="true" aria-labelledby="theme-title" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span class="modal-icon"><i class="fas fa-palette" aria-hidden="true"></i></span>
+      <div>
+        <h2 id="theme-title">Theme</h2>
+        <p>Pick the colour of your frequency.</p>
+      </div>
+    </div>
+    <div class="theme-grid" id="theme-buttons"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-primary" onclick="closeModal('modal-theme')">Done</button>
+    </div>
+  </div>
 </div>
+
+<!-- ===== Confirm ===== -->
+<div id="modal-confirm" class="modal" data-closable role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span class="modal-icon"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i></span>
+      <div>
+        <h2 id="confirm-title">Are you sure?</h2>
+        <p>This action cannot be undone.</p>
+      </div>
+    </div>
+    <p id="confirm-text" style="font-size:.92rem;line-height:1.6;color:var(--dim)"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn" onclick="closeModal('modal-confirm')">Cancel</button>
+      <button type="button" class="btn btn-bad" id="confirm-ok" onclick="runConfirm()">Confirm</button>
+    </div>
+  </div>
 </div>
-<div id="popup-theme" class="popup-theme">
-<div class="text-white text-xl font-bold mb-4 text-center"><i class="fas fa-palette"></i> Theme</div>
-<div class="flex flex-wrap justify-center" id="theme-buttons"></div>
-<button onclick="document.getElementById('popup-theme').classList.remove('visible')" class="upgrade-btn border-gray-400 text-gray-400 mt-4 w-full">CLOSE</button>
+
+<!-- ===== Infinity dialog ===== -->
+<div id="modal-infinity" class="modal" role="dialog" aria-modal="true" aria-labelledby="infinity-title" aria-hidden="true">
+  <div class="modal-card wide dialog-card">
+    <h2 id="infinity-title" style="font-size:1.2rem;font-weight:800;color:#c084fc">Infinity</h2>
+    <div id="typing-text" class="dialog-text grad-inf" style="margin-top:14px"></div>
+    <div class="modal-actions">
+      <button type="button" id="infinity-ok-btn" class="btn btn-lg" style="background:linear-gradient(135deg,#c084fc,#ec4899);border-color:transparent;color:#fff;display:none" onclick="acceptInfinity()">Accept Infinity</button>
+    </div>
+  </div>
 </div>
-<div id="popup-infinity" class="popup-infinity">
-<div id="typing-text" class="typing-text"></div>
-<button id="infinity-ok-btn" class="prestige-btn bg-gradient-to-r from-pink-500 to-purple-600 border-purple-400 hidden" onclick="acceptInfinity()">OK</button>
+
+<!-- ===== Eternity dialog ===== -->
+<div id="modal-eternity" class="modal" role="dialog" aria-modal="true" aria-labelledby="eternity-title" aria-hidden="true">
+  <div class="modal-card wide dialog-card">
+    <h2 id="eternity-title" style="font-size:1.2rem;font-weight:800;color:var(--ok)">Eternity</h2>
+    <div id="typing-text-et" class="dialog-text grad-et" style="margin-top:14px"></div>
+    <div class="modal-actions">
+      <button type="button" id="eternity-ok-btn" class="btn btn-lg" style="background:linear-gradient(135deg,#4ade80,#22d3ee);border-color:transparent;color:#04180e;display:none" onclick="acceptEternity()">Accept Eternity</button>
+    </div>
+  </div>
 </div>
-<div id="popup-eternity" class="popup-eternity">
-<div id="typing-text-et" class="typing-text typing-text-et"></div>
-<button id="eternity-ok-btn" class="prestige-btn bg-gradient-to-r from-green-500 to-cyan-500 border-green-400 hidden" onclick="acceptEternity()">OK</button>
+
+<!-- ===== First-time welcome ===== -->
+<div id="modal-welcome" class="modal" data-closable role="dialog" aria-modal="true" aria-labelledby="welcome-title" aria-hidden="true">
+  <div class="modal-card welcome-card">
+    <div class="welcome-badge"><i class="fas fa-wave-square" aria-hidden="true"></i></div>
+    <h2 id="welcome-title">Welcome to Hertz Incremental</h2>
+    <p class="welcome-lead">
+      Sorry for not updating the version for a long time. there has been a lot of fixes and style changes to this, sorry about that!
+    </p>
+    <ul class="welcome-list">
+      <li><i class="fas fa-check" aria-hidden="true"></i><span>A full visual overhaul — cleaner cards, calmer layout, and themes that stay readable.</span></li>
+      <li><i class="fas fa-check" aria-hidden="true"></i><span>The Automator keeps your script while it runs, and Buy Max no longer freezes.</span></li>
+      <li><i class="fas fa-check" aria-hidden="true"></i><span>Works on phones now — the sidebar turns into a scrollable tab bar.</span></li>
+      <li><i class="fas fa-check" aria-hidden="true"></i><span>Your old save loads exactly where you left it.</span></li>
+    </ul>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-lg btn-primary" onclick="dismissWelcome()">
+        Let's go <i class="fas fa-arrow-right" aria-hidden="true"></i>
+      </button>
+    </div>
+    <p class="welcome-foot">v0.4.46a · you can reopen this from Settings</p>
+  </div>
 </div>
-<div class="version"><i class="fas fa-code"></i> v0.4.4a - The Automator Update</div>
 
 <script>
-// ===== BREAK ETERNITY USAGE =====
+// ===== SHORTHANDS =====
 const D = (x) => new Decimal(x);
 const ZERO = D(0);
 const ONE = D(1);
-const TEN = D(10);
+const VERSION = '0.4.46a';
+const $ = (id) => document.getElementById(id);
+const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
 // ===== UPGRADE DEFINITIONS =====
 const UPGRADES = {
@@ -219,44 +842,78 @@ const ACHIEVEMENTS = [
   {id:'ach17',name:'Eternal×5',desc:'Eternitize 5 times',check:()=>G.eternityTimes.gte(5)},
   {id:'ach18',name:'1e100 Hz',desc:'Reach 1e100 Hz',check:()=>G.hz.gte("1e100")},
   {id:'ach19',name:'Monochrome Master',desc:'Unlock Monochrome Machine',check:()=>G.infinity.gte(1e100)},
-  {id:'ach20',name:'Infinity Pool',desc:'Reach 1e50 Infinity',check:()=>G.infinity.gte("1e50")},
+  {id:'ach20',name:'Infinity Pool',desc:'Reach 1e50 Infinity',check:()=>G.infinity.gte("1e50")}
 ];
 
 const TABS = [
-  {id:'hz',name:'Hz',icon:'bolt',color:'bg-white',border:'border-white',size:'text-3xl'},
-  {id:'volume',name:'Volume',icon:'volume-up',color:'bg-purple-500',border:'border-purple-500',hidden:()=>!G.volumeUnlocked},
-  {id:'speakers',name:'Speakers',icon:'broadcast-tower',color:'bg-teal-500',border:'border-teal-500',hidden:()=>!G.speakersUnlocked},
-  {id:'infinity',name:'Infinity',icon:'infinity',color:'bg-pink-500',border:'border-pink-500',hidden:()=>!G.infinityUnlocked},
-  {id:'eternity',name:'Eternity',icon:'hourglass-half',color:'bg-green-500',border:'border-green-500',hidden:()=>!G.eternityUnlocked},
-  {id:'machines',name:'Machines',icon:'cogs',color:'bg-purple-500',border:'border-purple-500',hidden:()=>!G.machinesUnlocked},
-  {id:'automator',name:'Automator',icon:'code',color:'bg-blue-500',border:'border-blue-500',hidden:()=>!G.automatorUnlocked},
-  {id:'achievements',name:'Achievements',icon:'trophy',color:'bg-green-500',border:'border-green-500'},
-  {id:'settings',name:'Settings',icon:'cog',color:'bg-orange-500',border:'border-orange-500'},
-  {id:'changelog',name:'Changelog',icon:'list',color:'bg-blue-500',border:'border-blue-500'},
-  {id:'about',name:'About this?',icon:'question-circle',color:'bg-yellow-500',border:'border-yellow-500'},
+  {id:'hz',name:'Hz',icon:'bolt',layer:'hz'},
+  {id:'volume',name:'Volume',icon:'volume-up',layer:'purple',hidden:()=>!G.volumeUnlocked},
+  {id:'speakers',name:'Speakers',icon:'broadcast-tower',layer:'teal',hidden:()=>!G.speakersUnlocked},
+  {id:'infinity',name:'Infinity',icon:'infinity',layer:'pink',hidden:()=>!G.infinityUnlocked},
+  {id:'eternity',name:'Eternity',icon:'hourglass-half',layer:'green',hidden:()=>!G.eternityUnlocked},
+  {id:'machines',name:'Machines',icon:'cogs',layer:'purple',hidden:()=>!G.machinesUnlocked},
+  {id:'automator',name:'Automator',icon:'code',layer:'blue',hidden:()=>!G.automatorUnlocked},
+  {id:'achievements',name:'Achievements',icon:'trophy',layer:'green'},
+  {id:'settings',name:'Settings',icon:'cog',layer:'orange'},
+  {id:'changelog',name:'Changelog',icon:'list',layer:'blue'},
+  {id:'about',name:'About this?',icon:'question-circle',layer:'yellow'}
 ];
 
 const THEMES = ['red','orange','yellow','green','blue','purple','pink','brown','black','white'];
-const THEME_COLORS = {red:'#991b1b,#dc2626',orange:'#9a3412,#ea580c',yellow:'#854d0e,#eab308',green:'#166534,#22c55e',blue:'#1e40af,#3b82f6',purple:'#6b21a8,#a855f7',pink:'#9f1239,#ec4899',brown:'#4e342e,#795548',black:'#000,#374151',white:'#e5e5e5,#fff'};
+const THEME_COLORS = {
+  red:'#991b1b,#dc2626', orange:'#9a3412,#ea580c', yellow:'#854d0e,#eab308',
+  green:'#166534,#22c55e', blue:'#1e40af,#3b82f6', purple:'#6b21a8,#a855f7',
+  pink:'#9f1239,#ec4899', brown:'#4e342e,#795548', black:'#000,#374151',
+  white:'#e5e5e5,#fff'
+};
 
 const MACHINES = [
-  {id:'red',name:'Red',req:1e6,mult:2,color:'#ef4444'},
-  {id:'orange',name:'Orange',req:1e9,mult:3,color:'#f97316'},
-  {id:'yellow',name:'Yellow',req:1e12,mult:5,color:'#eab308'},
-  {id:'green',name:'Green',req:1e15,mult:10,color:'#22c55e'},
-  {id:'blue',name:'Blue',req:1e20,mult:25,color:'#3b82f6'},
-  {id:'purple',name:'Purple',req:1e30,mult:100,color:'#a855f7'},
-  {id:'pink',name:'Pink',req:1e40,mult:1000,color:'#ec4899'},
-  {id:'brown',name:'Brown',req:1e60,mult:1e4,color:'#a1887f'},
-  {id:'rainbow',name:'Rainbow',req:1e80,mult:1e5,color:'rainbow'},
-  {id:'mono',name:'Monochrome',req:1e100,mult:1e6,color:'#888'},
+  {id:'red',name:'Red',req:1e6,mult:2},
+  {id:'orange',name:'Orange',req:1e9,mult:3},
+  {id:'yellow',name:'Yellow',req:1e12,mult:5},
+  {id:'green',name:'Green',req:1e15,mult:10},
+  {id:'blue',name:'Blue',req:1e20,mult:25},
+  {id:'purple',name:'Purple',req:1e30,mult:100},
+  {id:'pink',name:'Pink',req:1e40,mult:1000},
+  {id:'brown',name:'Brown',req:1e60,mult:1e4},
+  {id:'rainbow',name:'Rainbow',req:1e80,mult:1e5},
+  {id:'mono',name:'Monochrome',req:1e100,mult:1e6}
+];
+
+const CHANGELOG = [
+  {
+    v:VERSION, title:'The Long-Awaited Cleanup', latest:true, items:[
+      'Complete visual overhaul — new design system, glass cards and a calmer layout',
+      'First-time welcome window (this one!) and a changelog you can revisit',
+      'Theme engine rewritten: every theme now has readable text, modals and toasts',
+      'The Automator no longer loses your script or cursor while it runs',
+      'Buy Max is instant instead of freezing on high levels',
+      'Mobile layout — the sidebar becomes a scrollable tab bar',
+      'Saves are safer: autosave when you hide/close the tab, and better validation',
+      'Upgrade cards show level and cost at a glance, with "prestige ready" dots'
+    ]
+  },
+  {
+    v:'0.4.4a', title:'The Automator Update', items:[
+      'NEW: HzScript — a custom scripting language for automation',
+      'Unlocked after the Rainbow Machine',
+      'Conditionals, loops, waits and console output',
+      'Animated gradient backgrounds for every theme',
+      '20 achievements and Buy Max everywhere'
+    ]
+  },
+  {
+    v:'0.4.3a', title:'The Eternity Update', items:[
+      'Eternity prestige layer with 20 Godlike upgrades',
+      'Scrollable tabs and content'
+    ]
+  }
 ];
 
 // ===== GAME STATE =====
 let G = makeDefaultState();
 let activeTab = 'hz';
 let automatorRunning = false;
-let automatorInterval = null;
 
 function makeDefaultState() {
   let s = {
@@ -269,13 +926,10 @@ function makeDefaultState() {
     infinityDialogShown: false, eternityDialogShown: false,
     achievements: {}, theme: 'black',
     automatorCode: '// Welcome to HzScript!\n// Type your automation code here\n\n',
-    ups: {} // upgrade levels
+    ups: {}
   };
-  // Init upgrade levels
   for (let type in UPGRADES) {
-    UPGRADES[type].forEach(u => {
-      s.ups[type + '_' + u.id] = ZERO;
-    });
+    UPGRADES[type].forEach(u => { s.ups[type + '_' + u.id] = ZERO; });
   }
   return s;
 }
@@ -295,29 +949,32 @@ function softcap(v, start, pow) {
   return v.div(start).pow(pow).times(start);
 }
 
-function fmt(num, dec=2) {
+function trimZeros(s) {
+  return s.indexOf('.') >= 0 ? s.replace(/\.?0+$/, '') : s;
+}
+
+function fmt(num, dec = 2) {
   num = D(num);
+  if (num.isNan()) return 'NaN';
+  if (!num.isFinite()) return num.sign < 0 ? '-∞' : '∞';
   if (num.lt(0)) return '-' + fmt(num.neg(), dec);
-  if (num.lt(1000)) return num.toFixed(num.lt(10) ? dec : 0);
-  if (num.lt(1e6)) return num.toFixed(dec);
+
+  if (num.lt(1e3)) {
+    const v = num.toNumber();
+    if (v < 10) return trimZeros(v.toFixed(dec));
+    if (v < 100) return trimZeros(v.toFixed(1));
+    return Math.floor(v).toLocaleString('en-US');
+  }
+  if (num.lt(1e6)) return Math.round(num.toNumber()).toLocaleString('en-US');
   if (num.lt(1e9)) {
-    const a = ['','K','M','B'];
     const e = Math.floor(num.e / 3);
-    return num.div(Decimal.pow(10, e*3)).toFixed(dec) + a[e];
+    return trimZeros(num.div(Decimal.pow(10, e * 3)).toFixed(dec)) + ['', 'K', 'M', 'B'][e];
   }
-  if (num.layer > 0 || num.e >= 1000) {
-    // XeYeZ
-    if (num.e >= 1e6) {
-      return num.mantissa.toFixed(2) + 'e' + fmt(D(num.e));
-    }
-    if (num.e >= 1000) {
-      const e = num.e;
-      const ie = Math.floor(Math.log10(e));
-      const im = e / Math.pow(10, ie);
-      return num.mantissa.toFixed(2) + 'e' + im.toFixed(2) + 'e' + ie;
-    }
-  }
-  return num.mantissa.toFixed(2) + 'e' + num.e;
+  // Normal exponents stay compact ("1.23e456"). Once the exponent itself gets
+  // unreasonable, fall back to the library's own readable stacked notation
+  // ("10^1.00*10^100", "8.00 PT 1.00", …).
+  if (num.layer <= 1 && num.e < 1e6) return num.mantissa.toFixed(2) + 'e' + num.e;
+  return num.toString();
 }
 
 // ===== NERF MULTIPLIERS =====
@@ -477,6 +1134,7 @@ function getCurrency(type) {
   if (type==='speaker') return G.speakers;
   if (type==='infinity') return G.infinity;
   if (type==='eternity') return G.eternity;
+  return ZERO;
 }
 function setCurrency(type, v) {
   if (type==='hz') G.hz = v;
@@ -495,12 +1153,41 @@ function buyUp(type, id) {
   }
 }
 
+// Total price of "k" levels starting at level "lv", using the geometric series.
+function totalUpCost(u, lv, k) {
+  const m = D(u.mult);
+  const first = D(u.base).times(Decimal.pow(u.mult, lv));
+  return first.times(m.pow(k).minus(1)).div(m.minus(1));
+}
+
 function buyMaxUp(type, id) {
-  let bought = 0;
-  while (getCurrency(type).gte(getUpCost(type, id)) && bought < 100000) {
-    buyUp(type, id);
-    bought++;
+  const u = UPGRADES[type].find(x => x.id === id);
+  if (!u) return;
+  const cur = getCurrency(type);
+  const lv = getUpLevel(type, id);
+  if (cur.lt(D(u.base).times(Decimal.pow(u.mult, lv)))) return;
+
+  // Find the largest affordable amount with a binary search (instant, no freezing).
+  let lo = 0, hi = 1;
+  while (hi < 1e6 && totalUpCost(u, lv, hi).lte(cur)) hi *= 2;
+  hi = Math.min(hi, 1e6);
+  while (lo + 1 < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (totalUpCost(u, lv, mid).lte(cur)) lo = mid; else hi = mid;
   }
+  if (lo < 1) return;
+  setCurrency(type, cur.minus(totalUpCost(u, lv, lo)));
+  setUpLevel(type, id, lv.plus(lo));
+}
+
+// UI wrappers: buy, then redraw immediately so clicks feel instant.
+function uiBuy(type, id) {
+  buyUp(type, id);
+  if (activeTab !== 'automator') render(true);
+}
+function uiBuyMax(type, id) {
+  buyMaxUp(type, id);
+  if (activeTab !== 'automator') render(true);
 }
 
 // ===== PRESTIGE =====
@@ -514,7 +1201,7 @@ function resetVol() {
   resetHz();
 }
 function resetSpk() {
-  G.speakers = ZERO; // don't reset speakers count
+  G.speakers = ZERO;
   UPGRADES.speaker.forEach(u => setUpLevel('speaker', u.id, ZERO));
   resetVol();
 }
@@ -539,7 +1226,7 @@ function prestigeVolume() {
     G.volume = G.volume.plus(g);
     G.volumeUnlocked = true;
     resetHz();
-    showPopup(`+${fmt(g)} Volume`,'achievement');
+    toast(`+${fmt(g)} Volume`, 'success');
   }
 }
 function prestigeSpeaker() {
@@ -548,7 +1235,7 @@ function prestigeSpeaker() {
     G.speakers = G.speakers.plus(g);
     G.speakersUnlocked = true;
     resetVol();
-    showPopup(`+${fmt(g)} Speakers`,'achievement');
+    toast(`+${fmt(g)} Speakers`, 'success');
   }
 }
 function doInfinity() {
@@ -559,7 +1246,7 @@ function doInfinity() {
   G.infinityTimes = G.infinityTimes.plus(1);
   G.infinityReq = G.infinityReq.times(Decimal.pow(10, Decimal.pow(2, G.infinityTimes)));
   resetSpk(); G.speakers = ZERO;
-  showPopup(`+${fmt(g.max(1))} Infinity`,'achievement');
+  toast(`+${fmt(g.max(1))} Infinity`, 'success');
 }
 function bulkInfinity() {
   let total = ZERO, count = 0;
@@ -573,7 +1260,7 @@ function bulkInfinity() {
   if (total.gt(0)) {
     G.infinity = G.infinity.plus(total);
     resetSpk(); G.speakers = ZERO;
-    showPopup(`Bulk +${fmt(total)} Infinity (${count}×)`,'achievement');
+    toast(`Bulk +${fmt(total)} Infinity (${count}×)`, 'success');
   }
 }
 function doEternity() {
@@ -584,7 +1271,7 @@ function doEternity() {
   G.eternityTimes = G.eternityTimes.plus(1);
   G.eternityReq = G.eternityReq.times(Decimal.pow(10, Decimal.pow(3, G.eternityTimes)));
   G.infinity = ZERO; resetInf();
-  showPopup(`+${fmt(g.max(1))} Eternity`,'achievement');
+  toast(`+${fmt(g.max(1))} Eternity`, 'success');
 }
 function bulkEternity() {
   let total = ZERO, count = 0;
@@ -598,59 +1285,128 @@ function bulkEternity() {
   if (total.gt(0)) {
     G.eternity = G.eternity.plus(total);
     G.infinity = ZERO; resetInf();
-    showPopup(`Bulk +${fmt(total)} Eternity (${count}×)`,'achievement');
+    toast(`Bulk +${fmt(total)} Eternity (${count}×)`, 'success');
   }
 }
 
 // ===== DIALOGUES =====
+const typingJobs = {};
+
 function typeWriter(el, text, speed, cb) {
-  let i = 0; el.textContent = '';
-  function type() {
-    if (i < text.length) { el.textContent += text.charAt(i); i++; setTimeout(type, speed); }
-    else if (cb) cb();
-  }
-  type();
+  const job = Date.now() + Math.random();
+  typingJobs[el.id] = job;
+  el.textContent = '';
+  let i = 0;
+  (function type() {
+    if (typingJobs[el.id] !== job) return; // a newer run took over
+    if (i < text.length) {
+      el.textContent += text.charAt(i);
+      i++;
+      setTimeout(type, speed);
+    } else if (cb) cb();
+  })();
 }
 
 function triggerInfinityDialog() {
   if (G.infinityDialogShown) return;
   G.infinityDialogShown = true;
-  const p = document.getElementById('popup-infinity');
-  const t = document.getElementById('typing-text');
-  const b = document.getElementById('infinity-ok-btn');
-  b.classList.add('hidden');
-  p.classList.add('visible');
-  typeWriter(t, "The Reality has collapsed due to so much hertz being made, the infinite being named 'Nal' has reset you for faster progression.", 1000/12, () => b.classList.remove('hidden'));
+  const p = $('modal-infinity');
+  const t = $('typing-text');
+  const b = $('infinity-ok-btn');
+  b.style.display = 'none';
+  openModal('modal-infinity');
+  typeWriter(t, "The Reality has collapsed due to so much hertz being made, the infinite being named 'Nal' has reset you for faster progression.", 1000/22, () => { b.style.display = ''; });
 }
 function acceptInfinity() {
   doInfinity();
-  document.getElementById('popup-infinity').classList.remove('visible');
+  closeModal('modal-infinity');
 }
 
 function triggerEternityDialog() {
   if (G.eternityDialogShown) return;
   G.eternityDialogShown = true;
-  const p = document.getElementById('popup-eternity');
-  const t = document.getElementById('typing-text-et');
-  const b = document.getElementById('eternity-ok-btn');
-  b.classList.add('hidden');
-  p.classList.add('visible');
+  const p = $('modal-eternity');
+  const t = $('typing-text-et');
+  const b = $('eternity-ok-btn');
+  b.style.display = 'none';
+  openModal('modal-eternity');
   const g = calcEtGain();
-  typeWriter(t, `Due to so much infinities being made, The Infinities collapsed into ${fmt(g.max(1))} Eternities. You can have extreme upgrades to boost your progression even more.`, 1000/12, () => b.classList.remove('hidden'));
+  typeWriter(t, `Due to so much infinities being made, The Infinities collapsed into ${fmt(g.max(1))} Eternities. You can have extreme upgrades to boost your progression even more.`, 1000/22, () => { b.style.display = ''; });
 }
 function acceptEternity() {
   doEternity();
-  document.getElementById('popup-eternity').classList.remove('visible');
+  closeModal('modal-eternity');
 }
 
-// ===== POPUP =====
-function showPopup(msg, type='info') {
-  const p = document.getElementById('popup');
-  p.textContent = msg;
-  p.classList.add('visible');
-  p.style.background = type==='achievement' ? 'linear-gradient(135deg,#10b981,#34d399)' : 'rgba(0,0,0,0.9)';
-  p.style.color = type==='achievement' ? '#000' : '#fff';
-  setTimeout(() => p.classList.remove('visible'), 3000);
+// ===== TOAST =====
+let toastTimer = null;
+function toast(msg, type = 'info') {
+  if (type === 'achievement') type = 'success';
+  const t = $('toast');
+  if (!t) return;
+  const icon = type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle';
+  t.className = 'toast show ' + type;
+  t.innerHTML = `<i class="fas ${icon}" aria-hidden="true"></i><span>${esc(msg)}</span>`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ===== MODALS =====
+function openModal(id) {
+  const m = $(id);
+  if (!m) return;
+  m.classList.add('open');
+  m.setAttribute('aria-hidden', 'false');
+  const focusable = m.querySelector('button, textarea, input');
+  if (focusable && id !== 'modal-welcome') setTimeout(() => focusable.focus(), 80);
+}
+function closeModal(id) {
+  const m = $(id);
+  if (!m) return;
+  m.classList.remove('open');
+  m.setAttribute('aria-hidden', 'true');
+  if (id === 'modal-welcome') markWelcomeSeen();
+}
+
+document.addEventListener('click', (e) => {
+  const m = e.target.closest('.modal[data-closable]');
+  if (m && e.target === m) closeModal(m.id);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal.open[data-closable]').forEach(m => closeModal(m.id));
+  }
+});
+
+// ===== WELCOME (first time) =====
+function maybeShowWelcome() {
+  let seen = false;
+  try { seen = localStorage.getItem('hzWelcomeSeen') === '1'; } catch (e) { /* storage blocked */ }
+  if (!seen) setTimeout(() => openModal('modal-welcome'), 400);
+}
+function markWelcomeSeen() {
+  try { localStorage.setItem('hzWelcomeSeen', '1'); } catch (e) { /* storage blocked */ }
+}
+function dismissWelcome() {
+  closeModal('modal-welcome');
+}
+function showWelcome() {
+  openModal('modal-welcome');
+}
+
+// ===== CONFIRM =====
+let confirmAction = null;
+function askConfirm(text, action, label) {
+  $('confirm-text').textContent = text;
+  $('confirm-ok').textContent = label || 'Confirm';
+  confirmAction = action;
+  openModal('modal-confirm');
+}
+function runConfirm() {
+  const a = confirmAction;
+  confirmAction = null;
+  closeModal('modal-confirm');
+  if (a) a();
 }
 
 // ===== AUTOMATOR =====
@@ -678,36 +1434,25 @@ function parseAutoLine(line) {
   if (cmd === 'wait' && tokens.length >= 2) return {type:'wait', ms:parseInt(tokens[1])};
   if (cmd === 'print') return {type:'print', msg:tokens.slice(1).join(' ')};
   if (cmd === 'stop') return {type:'stop'};
-  
-  // if resource > value then command
+
   if (cmd === 'if' && tokens.length >= 5) {
-    const res = tokens[1];
-    const op = tokens[2];
-    const val = tokens[3];
-    // "then" at index 4
+    const res = tokens[1], op = tokens[2], val = tokens[3];
     if (tokens[4].toLowerCase() === 'then') {
-      const subLine = tokens.slice(5).join(' ');
-      return {type:'if', resource:res, op:op, value:val, sub:subLine};
+      return {type:'if', resource:res, op:op, value:val, sub:tokens.slice(5).join(' ')};
     }
   }
 
-  // while resource > value do command
   if (cmd === 'while' && tokens.length >= 5) {
-    const res = tokens[1];
-    const op = tokens[2];
-    const val = tokens[3];
+    const res = tokens[1], op = tokens[2], val = tokens[3];
     if (tokens[4].toLowerCase() === 'do') {
-      const subLine = tokens.slice(5).join(' ');
-      return {type:'while', resource:res, op:op, value:val, sub:subLine};
+      return {type:'while', resource:res, op:op, value:val, sub:tokens.slice(5).join(' ')};
     }
   }
 
-  // loop N do command
   if (cmd === 'loop' && tokens.length >= 4) {
     const count = parseInt(tokens[1]);
     if (tokens[2].toLowerCase() === 'do') {
-      const subLine = tokens.slice(3).join(' ');
-      return {type:'loop', count:count, sub:subLine};
+      return {type:'loop', count:count, sub:tokens.slice(3).join(' ')};
     }
   }
 
@@ -756,28 +1501,25 @@ function execCommand(parsed) {
   if (parsed.type === 'stop') { stopAutomator(); return false; }
   if (parsed.type === 'if') {
     if (evalCondition(parsed.resource, parsed.op, parsed.value)) {
-      const sub = parseAutoLine(parsed.sub);
-      return execCommand(sub);
+      return execCommand(parseAutoLine(parsed.sub));
     }
     return true;
   }
   if (parsed.type === 'loop') {
     for (let i = 0; i < Math.min(parsed.count, 10000); i++) {
-      const sub = parseAutoLine(parsed.sub);
-      if (!execCommand(sub)) return false;
+      if (!execCommand(parseAutoLine(parsed.sub))) return false;
     }
     return true;
   }
   if (parsed.type === 'while') {
     let iter = 0;
     while (evalCondition(parsed.resource, parsed.op, parsed.value) && iter < 10000) {
-      const sub = parseAutoLine(parsed.sub);
-      if (!execCommand(sub)) return false;
+      if (!execCommand(parseAutoLine(parsed.sub))) return false;
       iter++;
     }
     return true;
   }
-  if (parsed.type === 'wait') return true; // handled by interval
+  if (parsed.type === 'wait') return true; // handled by the interval
   return true;
 }
 
@@ -786,407 +1528,604 @@ let autoPC = 0;
 let autoWaitUntil = 0;
 
 function startAutomator() {
-  const editor = document.getElementById('auto-editor');
-  if (!editor) return;
-  G.automatorCode = editor.value;
-  autoLines = G.automatorCode.split('\n');
+  const editor = $('auto-editor');
+  if (editor) G.automatorCode = editor.value;
+  autoLines = (G.automatorCode || '').split('\n');
   autoPC = 0;
   autoWaitUntil = 0;
   automatorRunning = true;
   autoConsole = [];
   autoLog('Automator started', 'success');
+  updateAutomator();
 }
 
 function stopAutomator() {
   automatorRunning = false;
   autoLog('Automator stopped', 'warn');
+  updateAutomator();
 }
 
 function tickAutomator() {
-  if (!automatorRunning || autoPC >= autoLines.length) {
-    if (automatorRunning && autoPC >= autoLines.length) {
-      autoPC = 0; // loop back
-    }
-    return;
-  }
-  
+  if (!automatorRunning) return;
+  if (autoPC >= autoLines.length) autoPC = 0; // loop back
   if (Date.now() < autoWaitUntil) return;
-  
+
   const line = autoLines[autoPC];
   const parsed = parseAutoLine(line);
-  
+
   if (parsed && parsed.type === 'wait') {
     autoWaitUntil = Date.now() + parsed.ms;
     autoPC++;
     return;
   }
-  
+
   if (parsed) {
-    const cont = execCommand(parsed);
-    if (!cont) return;
+    if (!execCommand(parsed)) return;
   }
-  
   autoPC++;
 }
 
 // ===== SAVE/LOAD =====
-function saveGame() {
-  const s = {};
-  for (let key in G) {
-    if (G[key] instanceof Decimal) s[key] = G[key].toString();
-    else if (typeof G[key] === 'object' && !(G[key] instanceof Decimal)) {
-      s[key] = {};
-      for (let k2 in G[key]) {
-        if (G[key][k2] instanceof Decimal) s[key][k2] = G[key][k2].toString();
-        else s[key][k2] = G[key][k2];
-      }
+let lastSaveAt = 0;
+
+function saveGame(silent = false) {
+  try {
+    const s = {};
+    for (let key in G) {
+      const v = G[key];
+      if (v instanceof Decimal) s[key] = v.toString();
+      else if (v && typeof v === 'object') {
+        s[key] = {};
+        for (let k2 in v) s[key][k2] = v[k2] instanceof Decimal ? v[k2].toString() : v[k2];
+      } else s[key] = v;
     }
-    else s[key] = G[key];
+    localStorage.setItem('hzSave', JSON.stringify(s));
+    lastSaveAt = Date.now();
+    if (!silent) toast('Game saved', 'success');
+    updateSaveNote();
+  } catch (e) {
+    if (!silent) toast('Could not save — storage is blocked', 'error');
   }
-  localStorage.setItem('hzSave', JSON.stringify(s));
 }
 
 function loadSaveData(data) {
   try {
     const p = typeof data === 'string' ? JSON.parse(data) : data;
-    G = makeDefaultState();
+    if (!p || typeof p !== 'object') throw new Error('bad save');
+
+    const def = makeDefaultState();
+    const next = def;
     for (let key in p) {
+      if (!(key in def)) continue;
       if (key === 'achievements' || key === 'ups') {
         for (let k2 in p[key]) {
-          if (typeof p[key][k2] === 'string' && !isNaN(p[key][k2])) G[key][k2] = D(p[key][k2]);
-          else G[key][k2] = p[key][k2];
+          if (!(k2 in next[key])) continue;
+          next[key][k2] = key === 'ups' ? D(p[key][k2]) : !!p[key][k2];
         }
-      } else if (key === 'theme' || key === 'automatorCode' ||
-                 key === 'infinityDialogShown' || key === 'eternityDialogShown' ||
-                 key === 'volumeUnlocked' || key === 'speakersUnlocked' ||
-                 key === 'infinityUnlocked' || key === 'eternityUnlocked' ||
-                 key === 'machinesUnlocked' || key === 'automatorUnlocked') {
-        G[key] = p[key];
-      } else if (typeof p[key] === 'string') {
-        G[key] = D(p[key]);
+      } else if (def[key] instanceof Decimal) {
+        next[key] = D(p[key]);
+      } else if (typeof def[key] === 'boolean') {
+        next[key] = !!p[key];
+      } else {
+        next[key] = p[key];
       }
     }
+    G = next;
+    if (!THEMES.includes(G.theme)) G.theme = 'black';
     applyTheme(G.theme);
-  } catch(e) { console.error('Load failed:', e); }
+    autoConsole = [];
+    automatorRunning = false;
+    return true;
+  } catch (e) {
+    console.error('Load failed:', e);
+    return false;
+  }
 }
 
 function loadGameFromInput() {
-  loadSaveData(document.getElementById('save-input').value);
-  document.getElementById('popup2').classList.remove('visible');
-  showPopup('Game Loaded!');
+  const raw = ($('save-input').value || '').trim();
+  if (!raw) { toast('Paste a save first', 'error'); return; }
+  if (loadSaveData(raw)) {
+    closeModal('modal-load');
+    render(true);
+    toast('Save loaded', 'success');
+  } else {
+    toast('That save could not be read', 'error');
+  }
 }
 
 function exportSave() {
   saveGame();
-  navigator.clipboard.writeText(localStorage.getItem('hzSave'));
-  showPopup('Save copied!');
+  const data = localStorage.getItem('hzSave') || '';
+  const report = (ok) => toast(ok ? 'Save copied to clipboard' : 'Copy blocked — use Download instead', ok ? 'success' : 'error');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(data).then(() => report(true)).catch(() => report(legacyCopy(data)));
+  } else {
+    report(legacyCopy(data));
+  }
+}
+
+function legacyCopy(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) { return false; }
 }
 
 function downloadSave() {
   saveGame();
-  const blob = new Blob([localStorage.getItem('hzSave')], {type:'application/json'});
+  const blob = new Blob([localStorage.getItem('hzSave') || ''], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'hertz_save.json';
   a.click();
-  showPopup('Save downloaded!');
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('Save downloaded', 'success');
 }
 
 function hardReset() {
-  if (confirm('Delete ALL progress?')) {
-    localStorage.removeItem('hzSave');
+  askConfirm('This deletes your save and every bit of progress. There is no undo.', () => {
+    try { localStorage.removeItem('hzSave'); } catch (e) { /* ignore */ }
     location.reload();
-  }
+  }, 'Delete everything');
 }
 
+// ===== THEME =====
 function applyTheme(theme) {
-  THEMES.forEach(t => document.body.classList.remove('theme-' + t));
-  document.body.classList.add('theme-' + theme);
-  document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
-  const tb = document.getElementById('theme-' + theme);
-  if (tb) tb.classList.add('active');
+  if (!THEMES.includes(theme)) theme = 'black';
+  document.body.className = 'theme-' + theme;
+  G.theme = theme;
+  document.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === theme)));
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = (THEME_COLORS[theme] || '#05060a').split(',')[0];
 }
-
-// ===== RENDER =====
-function renderSidebar() {
-  const el = document.getElementById('sidebar-tabs');
-  el.innerHTML = '';
-  TABS.forEach(tab => {
-    if (tab.hidden && tab.hidden()) return;
-    const isActive = activeTab === tab.id;
-    const sz = tab.size || 'text-lg';
-    el.innerHTML += `<div id="tab-${tab.id}" class="tab ${sz} ${isActive ? tab.color + ' text-black' : 'text-gray-300 bg-gray-800'} p-3 cursor-pointer rounded-lg border-2 ${tab.border}" onclick="switchTab('${tab.id}')"><i class="fas fa-${tab.icon}"></i> ${tab.name}</div>`;
-  });
+function setTheme(theme) {
+  applyTheme(theme);
+  toast(`${cap(theme)} theme`, 'success');
 }
-
-function switchTab(name) {
-  activeTab = name;
-  render();
-}
-
-function renderUpgradeGrid(type, currency) {
-  return UPGRADES[type].map(u => {
-    const lv = getUpLevel(type, u.id);
-    const cost = getUpCost(type, u.id);
-    const can = currency.gte(cost);
-    return `<div class="upgrade-card border-${u.color}-400">
-      <div class="text-xl font-bold mb-1 text-primary"><i class="fas fa-${u.icon}"></i> ${u.name}</div>
-      <div class="text-sm mb-2 text-secondary">${u.desc}</div>
-      <div class="flex justify-between items-center">
-        <div>
-          <div class="text-sm text-secondary">Cost: <span class="text-${u.color}-400">${fmt(cost)}</span></div>
-          <div class="text-xs text-secondary">Lv: ${fmt(lv)}</div>
-        </div>
-        <div class="flex space-x-2">
-          <button class="upgrade-btn border-${u.color}-400 text-${u.color}-400" onclick="buyUp('${type}',${u.id})" ${!can?'disabled':''}>BUY</button>
-          <button class="upgrade-btn border-${u.color}-400 text-${u.color}-400" onclick="buyMaxUp('${type}',${u.id})" ${!can?'disabled':''}>MAX</button>
-        </div>
-      </div>
-    </div>`;
+function renderThemeSwatches() {
+  const el = $('theme-buttons');
+  if (!el) return;
+  el.innerHTML = THEMES.map(t => {
+    const [a, b] = THEME_COLORS[t].split(',');
+    return `<button type="button" class="swatch" data-theme="${t}" aria-pressed="false" aria-label="${cap(t)} theme" style="--s1:${a};--s2:${b}" onclick="setTheme('${t}')">
+      <span class="swatch-dot"></span><span class="swatch-name">${cap(t)}</span>
+    </button>`;
   }).join('');
 }
 
-function renderContent() {
-  const el = document.getElementById('main-content');
-  let html = '';
+// ===== RENDER HELPERS =====
+function pageHead(icon, title, sub) {
+  return `<header class="page-head">
+    <h1><i class="fas fa-${icon}" aria-hidden="true"></i> ${title}</h1>
+    <p>${sub}</p>
+  </header>`;
+}
 
-  if (activeTab === 'hz') {
-    const hps = calcHzPerSec();
-    html = `<div class="stat-display text-center">
-      <div class="text-2xl mb-1 text-secondary">You Have</div>
-      <div class="text-6xl font-bold mb-3 text-primary">${fmt(G.hz)} Hz</div>
-      <div class="text-xl text-secondary">${fmt(hps)} Hz/s</div>
+function prestigeCard(layer, icon, title, desc, enabled, action, label, extra = '') {
+  return `<section class="card prestige layer-${layer}">
+    <div class="prestige-body">
+      <h2><i class="fas fa-${icon}" aria-hidden="true"></i> ${title}</h2>
+      <p>${desc}</p>
+      ${extra}
     </div>
-    <div class="grid-upgrades">${renderUpgradeGrid('hz', G.hz)}</div>
-    <div class="stat-display mt-6 bg-purple-900 bg-opacity-30 border-purple-500">
-      <div class="text-2xl font-bold mb-3 text-purple-400"><i class="fas fa-volume-up"></i> VOLUME PRESTIGE</div>
-      <div class="text-lg mb-3 text-secondary">Gain <span class="text-purple-300 font-bold">${fmt(calcVolGain())}</span> Volume</div>
-      <button class="prestige-btn bg-gradient-to-r from-purple-500 to-indigo-500 border-purple-400" onclick="prestigeVolume()" ${calcVolGain().lt(1)&&!(!G.volumeUnlocked&&G.hz.gte(1e6))?'disabled':''}>VOLUME UP</button>
-    </div>`;
-  }
+    <button type="button" class="btn btn-lg btn-layer" onclick="${action}" ${enabled ? '' : 'disabled'}>${label}</button>
+  </section>`;
+}
 
-  else if (activeTab === 'volume') {
-    const vb = G.volume.plus(1).pow(0.8);
-    html = `<div class="stat-display text-center">
-      <div class="text-2xl mb-1 text-secondary"><i class="fas fa-volume-up"></i> Volume</div>
-      <div class="text-6xl font-bold mb-3 text-purple-400">${fmt(G.volume)}</div>
-      <div class="text-xl text-secondary">Hz Boost: <span class="text-purple-300">${fmt(vb)}x</span></div>
-      ${volNerf().lt(1)?`<div class="nerf-indicator">⚠ NERF: ${fmt(volNerf().times(100))}%</div>`:''}
-    </div>
-    <div class="grid-upgrades">${renderUpgradeGrid('volume', G.volume)}</div>
-    ${G.volumeUnlocked?`<div class="stat-display mt-6 bg-teal-900 bg-opacity-30 border-teal-500">
-      <div class="text-2xl font-bold mb-3 text-teal-400"><i class="fas fa-broadcast-tower"></i> SPEAKER PRESTIGE</div>
-      <div class="text-lg mb-3 text-secondary">Gain <span class="text-teal-300 font-bold">${fmt(calcSpkGain())}</span> Speakers</div>
-      <button class="prestige-btn bg-gradient-to-r from-teal-500 to-cyan-500 border-teal-400" onclick="prestigeSpeaker()" ${calcSpkGain().lt(1)&&!(!G.speakersUnlocked&&G.volume.gte(100))?'disabled':''}>SPEAKERS UP</button>
-    </div>`:''}`;
-  }
+function renderUpgradeGrid(type, currency) {
+  return `<div class="card-grid">${UPGRADES[type].map(u => {
+    const lv = getUpLevel(type, u.id);
+    const cost = getUpCost(type, u.id);
+    const can = currency.gte(cost);
+    return `<article class="card upg layer-${u.color}">
+      <div class="upg-top">
+        <span class="upg-icon"><i class="fas fa-${u.icon}" aria-hidden="true"></i></span>
+        <div class="upg-info">
+          <h3 class="upg-name">${u.name}</h3>
+          <p class="upg-desc">${u.desc}</p>
+        </div>
+        <span class="upg-lv">Lv ${fmt(lv)}</span>
+      </div>
+      <div class="upg-foot">
+        <span class="upg-cost">Cost <b>${fmt(cost)}</b></span>
+        <span class="upg-btns">
+          <button type="button" class="btn btn-buy" onclick="uiBuy('${type}',${u.id})" ${can ? '' : 'disabled'}>Buy</button>
+          <button type="button" class="btn btn-buy" onclick="uiBuyMax('${type}',${u.id})" ${can ? '' : 'disabled'}>Max</button>
+        </span>
+      </div>
+    </article>`;
+  }).join('')}</div>`;
+}
 
-  else if (activeTab === 'speakers') {
-    const sb = G.speakers.plus(1).pow(1.5);
-    html = `<div class="stat-display text-center">
-      <div class="text-2xl mb-1 text-secondary"><i class="fas fa-broadcast-tower"></i> Speakers</div>
-      <div class="text-6xl font-bold mb-3 text-teal-400">${fmt(G.speakers)}</div>
-      <div class="text-xl text-secondary">Boost: <span class="text-teal-300">${fmt(sb)}x</span></div>
-      ${spkNerf().lt(1)?`<div class="nerf-indicator">⚠ NERF: ${fmt(spkNerf().times(100))}%</div>`:''}
-    </div>
-    <div class="grid-upgrades">${renderUpgradeGrid('speaker', G.speakers)}</div>
-    ${G.infinityUnlocked?`<div class="stat-display mt-6 bg-pink-900 bg-opacity-30 border-pink-500">
-      <div class="text-2xl font-bold mb-3 infinity-text"><i class="fas fa-infinity"></i> INFINITY PRESTIGE</div>
-      <div class="text-lg mb-1 text-secondary">Times: <span class="infinity-text font-bold">${fmt(G.infinityTimes)}</span></div>
-      <div class="text-lg mb-1 text-secondary">Gain: <span class="infinity-text font-bold">${fmt(calcInfGain())}</span> | Next: <span class="text-pink-300">${fmt(G.infinityReq)}</span> Hz</div>
-      <div class="flex space-x-3 mt-3">
-        <button class="prestige-btn flex-1 bg-gradient-to-r from-pink-500 to-purple-600 border-pink-400" onclick="doInfinity()" ${calcInfGain().lt(1)?'disabled':''}>INFINITIZE</button>
-        <button class="prestige-btn flex-1 bg-gradient-to-r from-purple-500 to-pink-600 border-purple-400" onclick="bulkInfinity()" ${calcInfGain().lt(1)?'disabled':''}>BULK INF</button>
-      </div>
-    </div>`:''}`;
-  }
+function goalPct(cur, req) {
+  cur = D(cur); req = D(req);
+  if (cur.gte(req)) return 100;
+  if (cur.lte(0)) return 0;
+  const den = req.log10().toNumber();
+  if (!isFinite(den) || den <= 0) return 0;
+  const pct = (cur.log10().toNumber() / den) * 100;
+  return Math.max(0, Math.min(100, pct));
+}
 
-  else if (activeTab === 'infinity') {
-    const ib = G.infinity.plus(1).pow(3);
-    html = `<div class="stat-display text-center">
-      <div class="text-2xl mb-1 text-secondary"><i class="fas fa-infinity"></i> Infinity</div>
-      <div class="text-6xl font-bold mb-3 infinity-text">${fmt(G.infinity)}</div>
-      <div class="text-xl text-secondary">Boost: <span class="infinity-text">${fmt(ib)}x</span></div>
-    </div>
-    <div class="grid-upgrades">${renderUpgradeGrid('infinity', G.infinity)}</div>
-    ${G.eternityUnlocked?`<div class="stat-display mt-6 bg-green-900 bg-opacity-30 border-green-500">
-      <div class="text-2xl font-bold mb-3 eternity-text"><i class="fas fa-hourglass-half"></i> ETERNITY PRESTIGE</div>
-      <div class="text-lg mb-1 text-secondary">Times: <span class="eternity-text font-bold">${fmt(G.eternityTimes)}</span></div>
-      <div class="text-lg mb-1 text-secondary">Gain: <span class="eternity-text font-bold">${fmt(calcEtGain())}</span> | Next: <span class="text-green-300">${fmt(G.eternityReq)}</span> Inf</div>
-      <div class="flex space-x-3 mt-3">
-        <button class="prestige-btn flex-1 bg-gradient-to-r from-green-500 to-cyan-500 border-green-400" onclick="doEternity()" ${calcEtGain().lt(1)?'disabled':''}>ETERNITIZE</button>
-        <button class="prestige-btn flex-1 bg-gradient-to-r from-cyan-500 to-green-500 border-cyan-400" onclick="bulkEternity()" ${calcEtGain().lt(1)?'disabled':''}>BULK ET</button>
-      </div>
-    </div>`:''}`;
-  }
+function nextGoal() {
+  if (!G.volumeUnlocked) return {label:'Volume unlocks at 1e6 Hz', cur:G.hz, req:D(1e6)};
+  if (!G.speakersUnlocked) return {label:'Speakers unlock at 100 Volume', cur:G.volume, req:D(100)};
+  if (!G.infinityUnlocked) return {label:'Infinity unlocks at 1e308 Hz', cur:G.hz, req:D('1e308')};
+  if (!G.eternityUnlocked) return {label:'Eternity unlocks at 1e308 Infinity', cur:G.infinity, req:D('1e308')};
+  if (!G.machinesUnlocked) return {label:'Machines unlock at 1e6 Infinity', cur:G.infinity, req:D(1e6)};
+  if (!G.automatorUnlocked) return {label:'Automator unlocks at 1e80 Infinity', cur:G.infinity, req:D('1e80')};
+  return null;
+}
 
-  else if (activeTab === 'eternity') {
-    const eb = eternityBoost();
-    html = `<div class="stat-display text-center">
-      <div class="text-2xl mb-1 text-secondary"><i class="fas fa-hourglass-half"></i> Eternity</div>
-      <div class="text-6xl font-bold mb-3 eternity-text">${fmt(G.eternity)}</div>
-      <div class="text-xl text-secondary">All Boost: <span class="eternity-text">${fmt(eb)}x</span></div>
-    </div>
-    <div class="grid-upgrades">${renderUpgradeGrid('eternity', G.eternity)}</div>`;
-  }
+function goalHtml() {
+  const goal = nextGoal();
+  if (!goal) return '';
+  const pct = goalPct(goal.cur, goal.req);
+  return `<div class="goal">
+    <div class="goal-row"><span><i class="fas fa-flag" aria-hidden="true"></i> ${goal.label}</span><span>${pct.toFixed(1)}%</span></div>
+    <div class="bar"><i style="width:${Math.max(pct, 1.5)}%"></i></div>
+  </div>`;
+}
 
-  else if (activeTab === 'machines') {
-    html = `<div class="stat-display text-center">
-      <div class="text-2xl mb-3 infinity-text"><i class="fas fa-cogs"></i> INFINITE MACHINES</div>
-      <div class="text-lg text-secondary mb-4">Total Boost: ${fmt(machineBoost())}x</div>
-    </div>
-    <div class="grid grid-cols-2 gap-4">${MACHINES.map(m => {
-      const unlocked = G.infinity.gte(m.req);
-      const cls = unlocked ? '' : 'locked';
-      const col = m.color === 'rainbow' ? '' : `color:${m.color}`;
-      const textCls = m.color === 'rainbow' ? 'rainbow-text' : '';
-      return `<div class="machine-card ${cls}" style="border-color:${m.color==='rainbow'?'#ec4899':m.color}">
-        <div class="text-2xl mb-1 ${textCls}" style="${col}"><i class="fas fa-cog"></i></div>
-        <div class="text-xl font-bold ${textCls}" style="${col}">${m.name} Machine</div>
-        <div class="text-xs text-secondary mt-1">Req: ${fmt(D(m.req))} Inf</div>
-        <div class="text-sm text-secondary mt-1">×${fmt(D(m.mult))} per log</div>
-      </div>`;
-    }).join('')}</div>`;
-  }
+// ===== TAB CONTENT =====
+function tabHz() {
+  const hps = calcHzPerSec();
+  const g = calcVolGain();
+  const canVol = g.gte(1) || (!G.volumeUnlocked && G.hz.gte(1e6));
+  return `${pageHead('bolt', 'Hertz', 'Generate frequency, buy upgrades, then trade it all for Volume.')}
+  <section class="hero">
+    <p class="hero-label">You have</p>
+    <p class="hero-value">${fmt(G.hz)}<span class="hero-unit">Hz</span></p>
+    <p class="hero-sub"><i class="fas fa-chart-line" aria-hidden="true"></i> <b>${fmt(hps)}</b> Hz/s</p>
+    ${goalHtml()}
+  </section>
+  <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
+  ${renderUpgradeGrid('hz', G.hz)}
+  ${prestigeCard('purple', 'volume-up', 'Volume Prestige',
+    `Trade all Hz and Hz upgrades for <b>${fmt(g)}</b> Volume.`,
+    canVol, 'prestigeVolume()', 'Prestige')}`;
+}
 
-  else if (activeTab === 'automator') {
-    const code = G.automatorCode || '';
-    const consoleHtml = autoConsole.slice(-50).map(l => `<div class="log-${l.type}">[${new Date(l.time).toLocaleTimeString()}] ${l.msg}</div>`).join('');
-    html = `<div class="stat-display">
-      <div class="text-2xl font-bold mb-4 text-primary"><i class="fas fa-code"></i> HzScript Automator</div>
-      <div class="flex space-x-3 mb-4">
-        <button class="upgrade-btn border-green-400 text-green-400" onclick="startAutomator()"><i class="fas fa-play"></i> RUN</button>
-        <button class="upgrade-btn border-red-400 text-red-400" onclick="stopAutomator()"><i class="fas fa-stop"></i> STOP</button>
-        <span class="text-sm text-secondary self-center ml-2">${automatorRunning?'<span class="text-green-400">● Running (Line '+(autoPC+1)+')</span>':'<span class="text-red-400">● Stopped</span>'}</span>
-      </div>
-      <textarea id="auto-editor" class="code-editor" spellcheck="false" oninput="G.automatorCode=this.value">${code.replace(/</g,'&lt;')}</textarea>
-      <div class="text-lg font-bold mt-4 mb-2 text-primary">Console</div>
-      <div class="console-output" id="auto-console">${consoleHtml}</div>
+function tabVolume() {
+  const vb = G.volume.plus(1).pow(0.8);
+  const g = calcSpkGain();
+  const canSpk = g.gte(1) || (!G.speakersUnlocked && G.volume.gte(100));
+  return `${pageHead('volume-up', 'Volume', 'Volume multiplies Hz production. Very high volume gets nerfed.')}
+  <section class="hero">
+    <p class="hero-label">Volume</p>
+    <p class="hero-value">${fmt(G.volume)}</p>
+    <p class="hero-sub">Hz boost <b>${fmt(vb)}×</b></p>
+    ${volNerf().lt(1) ? `<p class="warn"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Nerf active — production at ${fmt(volNerf().times(100))}%</p>` : ''}
+  </section>
+  <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
+  ${renderUpgradeGrid('volume', G.volume)}
+  ${prestigeCard('teal', 'broadcast-tower', 'Speaker Prestige',
+    `Trade all Volume and its upgrades for <b>${fmt(g)}</b> Speakers.`,
+    canSpk, 'prestigeSpeaker()', 'Prestige')}`;
+}
+
+function tabSpeakers() {
+  const sb = G.speakers.plus(1).pow(1.5);
+  const gain = calcInfGain();
+  const canInf = gain.gte(1);
+  const extra = `<p>Times: <b>${fmt(G.infinityTimes)}</b> · Gain: <b>${fmt(gain)}</b> · Next at ${fmt(G.infinityReq)} Hz</p>`;
+  return `${pageHead('broadcast-tower', 'Speakers', 'Speakers boost your whole setup — and unlock Infinity.')}
+  <section class="hero">
+    <p class="hero-label">Speakers</p>
+    <p class="hero-value">${fmt(G.speakers)}</p>
+    <p class="hero-sub">Boost <b>${fmt(sb)}×</b></p>
+    ${spkNerf().lt(1) ? `<p class="warn"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Nerf active — gain at ${fmt(spkNerf().times(100))}%</p>` : ''}
+  </section>
+  <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
+  ${renderUpgradeGrid('speaker', G.speakers)}
+  ${G.infinityUnlocked ? `<section class="card prestige layer-pink">
+    <div class="prestige-body">
+      <h2><i class="fas fa-infinity" aria-hidden="true"></i> Infinity Prestige</h2>
+      ${extra}
     </div>
-    <div class="stat-display mt-4">
-      <div class="text-xl font-bold mb-3 text-primary"><i class="fas fa-book"></i> HzScript Documentation</div>
-      <div class="doc-section">
-        <div class="text-lg font-bold mb-2">Commands</div>
-        <p class="text-secondary mb-1"><code>buy &lt;layer&gt; &lt;id&gt;</code> — Buy one upgrade</p>
-        <p class="text-secondary mb-1"><code>buymax &lt;layer&gt; &lt;id&gt;</code> — Buy max of upgrade</p>
-        <p class="text-secondary mb-1"><code>prestige &lt;layer&gt;</code> — Prestige (volume/speaker/infinity/eternity)</p>
-        <p class="text-secondary mb-1"><code>infinity</code> / <code>eternity</code> — Quick prestige</p>
-        <p class="text-secondary mb-1"><code>bulkinf</code> / <code>bulket</code> — Bulk prestige</p>
-        <p class="text-secondary mb-1"><code>wait &lt;ms&gt;</code> — Wait milliseconds</p>
-        <p class="text-secondary mb-1"><code>print &lt;message&gt;</code> — Print to console</p>
-        <p class="text-secondary mb-1"><code>stop</code> — Stop automator</p>
+    <div class="prestige-btns">
+      <button type="button" class="btn btn-lg btn-layer" onclick="doInfinity()" ${canInf ? '' : 'disabled'}>Infinitize</button>
+      <button type="button" class="btn btn-lg" onclick="bulkInfinity()" ${canInf ? '' : 'disabled'}>Bulk</button>
+    </div>
+  </section>` : ''}`;
+}
+
+function tabInfinity() {
+  const ib = G.infinity.plus(1).pow(3);
+  const gain = calcEtGain();
+  const canEt = gain.gte(1);
+  return `${pageHead('infinity', 'Infinity', 'Infinity is the first layer that reaches far past 1e308.')}
+  <section class="hero">
+    <p class="hero-label">Infinity</p>
+    <p class="hero-value">${fmt(G.infinity)}</p>
+    <p class="hero-sub">Boost <b>${fmt(ib)}×</b></p>
+  </section>
+  <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
+  ${renderUpgradeGrid('infinity', G.infinity)}
+  ${G.eternityUnlocked ? `<section class="card prestige layer-green">
+    <div class="prestige-body">
+      <h2><i class="fas fa-hourglass-half" aria-hidden="true"></i> Eternity Prestige</h2>
+      <p>Times: <b>${fmt(G.eternityTimes)}</b> · Gain: <b>${fmt(gain)}</b> · Next at ${fmt(G.eternityReq)} Infinity</p>
+    </div>
+    <div class="prestige-btns">
+      <button type="button" class="btn btn-lg btn-layer" onclick="doEternity()" ${canEt ? '' : 'disabled'}>Eternitize</button>
+      <button type="button" class="btn btn-lg" onclick="bulkEternity()" ${canEt ? '' : 'disabled'}>Bulk</button>
+    </div>
+  </section>` : ''}`;
+}
+
+function tabEternity() {
+  return `${pageHead('hourglass-half', 'Eternity', 'The final layer (for now). Every upgrade here is enormous.')}
+  <section class="hero">
+    <p class="hero-label">Eternity</p>
+    <p class="hero-value">${fmt(G.eternity)}</p>
+    <p class="hero-sub">Everything <b>${fmt(eternityBoost())}×</b></p>
+  </section>
+  <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
+  ${renderUpgradeGrid('eternity', G.eternity)}`;
+}
+
+function tabMachines() {
+  return `${pageHead('cogs', 'Machines', 'Every machine multiplies your production once you can afford it.')}
+  <section class="hero hero-compact">
+    <p class="hero-label">Total machine boost</p>
+    <p class="hero-value" style="font-size:clamp(1.7rem,4vw,2.5rem)">${fmt(machineBoost())}<span class="hero-unit">×</span></p>
+  </section>
+  <div class="mach-grid">${MACHINES.map(m => {
+    const unlocked = G.infinity.gte(m.req);
+    return `<article class="card machine layer-${m.id} ${unlocked ? '' : 'locked'}">
+      <i class="fas fa-cog m-icon" aria-hidden="true"></i>
+      <h3 class="m-name">${m.name}</h3>
+      <p class="m-meta">Needs ${fmt(D(m.req))} Infinity<br>×${fmt(D(m.mult))} per log</p>
+      <span class="m-state">${unlocked ? 'Active' : 'Locked'}</span>
+    </article>`;
+  }).join('')}</div>`;
+}
+
+function consoleHtml() {
+  if (!autoConsole.length) return '<p class="console-empty">No output yet — press Run to start.</p>';
+  return autoConsole.slice(-50).map(l =>
+    `<div class="log log-${l.type}">[${new Date(l.time).toLocaleTimeString()}] ${esc(l.msg)}</div>`
+  ).join('');
+}
+
+function statusHtml() {
+  return automatorRunning
+    ? `<span class="dot ok"></span> Running · line ${autoPC + 1}`
+    : '<span class="dot off"></span> Stopped';
+}
+
+function tabAutomator() {
+  return `${pageHead('code', 'Automator', 'HzScript — a tiny language that plays the game for you.')}
+  <section class="card">
+    <div class="toolbar">
+      <button type="button" class="btn btn-ok" onclick="startAutomator()"><i class="fas fa-play" aria-hidden="true"></i> Run</button>
+      <button type="button" class="btn btn-bad" onclick="stopAutomator()"><i class="fas fa-stop" aria-hidden="true"></i> Stop</button>
+      <span class="status" id="auto-status">${statusHtml()}</span>
+    </div>
+    <textarea id="auto-editor" class="editor" spellcheck="false" aria-label="HzScript code"
+      oninput="onEditorInput(this)" onkeydown="editorKey(event)">${esc(G.automatorCode || '')}</textarea>
+    <div class="console-head"><span>Console</span><span>last 50 lines</span></div>
+    <div class="console" id="auto-console">${consoleHtml()}</div>
+  </section>
+  <details class="card doc" open>
+    <summary><i class="fas fa-book" aria-hidden="true"></i> HzScript reference</summary>
+    <div class="doc-body">
+      <div class="doc-group">
+        <h4>Commands</h4>
+        <div class="doc-list">
+          <p><code>buy &lt;layer&gt; &lt;id&gt;</code> — buy one upgrade</p>
+          <p><code>buymax &lt;layer&gt; &lt;id&gt;</code> — buy as many as you can afford</p>
+          <p><code>prestige &lt;layer&gt;</code> — prestige (volume / speaker / infinity / eternity)</p>
+          <p><code>infinity</code> / <code>eternity</code> — quick prestige</p>
+          <p><code>bulkinf</code> / <code>bulket</code> — bulk prestige</p>
+          <p><code>wait &lt;ms&gt;</code> — pause for milliseconds</p>
+          <p><code>print &lt;message&gt;</code> — write to the console</p>
+          <p><code>stop</code> — stop the automator</p>
+        </div>
       </div>
-      <div class="doc-section mt-3">
-        <div class="text-lg font-bold mb-2">Control Flow</div>
-        <p class="text-secondary mb-1"><code>if &lt;resource&gt; &lt;op&gt; &lt;value&gt; then &lt;command&gt;</code></p>
-        <p class="text-secondary mb-1"><code>while &lt;resource&gt; &lt;op&gt; &lt;value&gt; do &lt;command&gt;</code></p>
-        <p class="text-secondary mb-1"><code>loop &lt;count&gt; do &lt;command&gt;</code></p>
+      <div class="doc-group">
+        <h4>Control flow</h4>
+        <div class="doc-list">
+          <p><code>if &lt;resource&gt; &lt;op&gt; &lt;value&gt; then &lt;command&gt;</code></p>
+          <p><code>while &lt;resource&gt; &lt;op&gt; &lt;value&gt; do &lt;command&gt;</code></p>
+          <p><code>loop &lt;count&gt; do &lt;command&gt;</code></p>
+        </div>
       </div>
-      <div class="doc-section mt-3">
-        <div class="text-lg font-bold mb-2">Resources</div>
-        <p class="text-secondary mb-1"><code>hz</code>, <code>volume</code>/<code>vol</code>, <code>speakers</code>/<code>spk</code>, <code>infinity</code>/<code>inf</code>, <code>eternity</code>/<code>et</code>, <code>hzpersec</code>/<code>hzps</code></p>
+      <div class="doc-group">
+        <h4>Resources &amp; operators</h4>
+        <div class="doc-list">
+          <p><code>hz</code> <code>volume</code>/<code>vol</code> <code>speakers</code>/<code>spk</code> <code>infinity</code>/<code>inf</code> <code>eternity</code>/<code>et</code> <code>hzps</code></p>
+          <p><code>&gt;</code> <code>&lt;</code> <code>&gt;=</code> <code>&lt;=</code> <code>==</code> <code>!=</code></p>
+        </div>
       </div>
-      <div class="doc-section mt-3">
-        <div class="text-lg font-bold mb-2">Operators</div>
-        <p class="text-secondary"><code>&gt;</code> <code>&lt;</code> <code>&gt;=</code> <code>&lt;=</code> <code>==</code> <code>!=</code></p>
+      <div class="doc-group">
+        <h4>Layers</h4>
+        <div class="doc-list">
+          <p><code>hz</code> 1–6 · <code>volume</code> 1–6 · <code>speaker</code> 1–7 · <code>infinity</code> 1–15 · <code>eternity</code> 1–20</p>
+        </div>
       </div>
-      <div class="doc-section mt-3">
-        <div class="text-lg font-bold mb-2">Layers</div>
-        <p class="text-secondary"><code>hz</code> (1-6), <code>volume</code> (1-6), <code>speaker</code> (1-7), <code>infinity</code> (1-15), <code>eternity</code> (1-20)</p>
-      </div>
-      <div class="doc-section mt-3">
-        <div class="text-lg font-bold mb-2">Example</div>
-        <pre class="text-secondary text-sm">// Auto prestige loop
+      <div class="doc-group">
+        <h4>Example</h4>
+        <pre class="doc-example">// auto prestige loop
 buymax hz 1
 buymax hz 2
 wait 500
-if hz > 1000000 then prestige volume
-if vol > 100 then prestige speaker
+if hz &gt; 1000000 then prestige volume
+if vol &gt; 100 then prestige speaker
 wait 1000</pre>
       </div>
-    </div>`;
-  }
-
-  else if (activeTab === 'achievements') {
-    html = `<div class="stat-display">
-      <div class="text-2xl font-bold mb-4 text-center text-primary"><i class="fas fa-trophy"></i> ACHIEVEMENTS (${ACHIEVEMENTS.filter(a=>G.achievements[a.id]).length}/${ACHIEVEMENTS.length})</div>
-      ${ACHIEVEMENTS.map(a => `<div class="achievement ${G.achievements[a.id]?'completed':''}">
-        <span>${a.name}</span><span class="text-sm">${a.desc}</span>
-      </div>`).join('')}
-    </div>`;
-  }
-
-  else if (activeTab === 'settings') {
-    html = `<div class="stat-display">
-      <div class="text-2xl font-bold mb-4 text-primary"><i class="fas fa-cog"></i> SETTINGS</div>
-      <div class="space-y-3">
-        <button onclick="saveGame();showPopup('Saved!')" class="upgrade-btn border-green-400 text-green-400 w-full"><i class="fas fa-save"></i> SAVE</button>
-        <button onclick="document.getElementById('popup2').classList.add('visible')" class="upgrade-btn border-blue-400 text-blue-400 w-full"><i class="fas fa-upload"></i> LOAD</button>
-        <button onclick="exportSave()" class="upgrade-btn border-yellow-400 text-yellow-400 w-full"><i class="fas fa-copy"></i> COPY SAVE</button>
-        <button onclick="downloadSave()" class="upgrade-btn border-purple-400 text-purple-400 w-full"><i class="fas fa-download"></i> DOWNLOAD</button>
-        <button onclick="document.getElementById('popup-theme').classList.add('visible')" class="upgrade-btn border-pink-400 text-pink-400 w-full"><i class="fas fa-palette"></i> THEME</button>
-        <button onclick="hardReset()" class="upgrade-btn border-red-400 text-red-400 w-full"><i class="fas fa-trash"></i> HARD RESET</button>
-      </div>
-    </div>`;
-  }
-
-  else if (activeTab === 'changelog') {
-    html = `<div class="stat-display">
-      <div class="text-2xl font-bold mb-4 text-primary"><i class="fas fa-list"></i> CHANGELOG</div>
-      <div class="upgrade-card border-blue-400 mb-3">
-        <div class="text-xl font-bold mb-2 text-primary">v0.4.4a - The Automator Update 🤖</div>
-        <ul class="list-disc list-inside space-y-1 text-secondary text-sm">
-          <li>NEW: HzScript - Custom programming language for automation!</li>
-          <li>Unlocked after Rainbow Machine</li>
-          <li>Full text-based scripting with conditionals, loops, wait</li>
-          <li>Console output and documentation</li>
-          <li>Animated gradient backgrounds for all themes</li>
-          <li>20+ achievements</li>
-          <li>All code merged into single file</li>
-          <li>Proper Break Eternity integration</li>
-          <li>Buy Max with no limits everywhere</li>
-          <li>XeYeZ notation with 2 decimal places</li>
-        </ul>
-      </div>
-      <div class="upgrade-card border-green-400 mb-3">
-        <div class="text-xl font-bold mb-2 text-primary">v0.4.3a - The Eternity Update</div>
-        <ul class="list-disc list-inside text-secondary text-sm">
-          <li>Eternity prestige layer with 20 Godlike upgrades</li>
-          <li>Scrollable tabs and content</li>
-        </ul>
-      </div>
-    </div>`;
-  }
-
-  else if (activeTab === 'about') {
-    html = `<div class="stat-display text-center">
-      <div class="text-3xl font-bold mb-6 text-yellow-400"><i class="fas fa-question-circle"></i> About This Game</div>
-      <div class="text-lg text-secondary leading-relaxed mb-10 text-left">
-        <p class="mb-3">This game started out as a blank page with text saying "it's coming soon."</p>
-        <p class="mb-3">Then it showed regular buttons and a Hz meter (just orange).</p>
-        <p class="mb-3">Then it changed to a blue theme with tabs until v0.3.2a.</p>
-        <p class="mb-3">Then it was entirely CHANGED and had a new look.</p>
-        <p class="mb-6">And now... it's now a cool game that you're playing now. The incredible journey I had.</p>
-        <p class="text-center italic">This wouldn't be possible without You guys.</p>
-      </div>
-      <div class="text-5xl font-bold rainbow-text">Sincerely, Rubix.</div>
-    </div>`;
-  }
-
-  el.innerHTML = html;
+    </div>
+  </details>`;
 }
 
-function render() {
-  renderSidebar();
-  renderContent();
+function tabAchievements() {
+  const done = ACHIEVEMENTS.filter(a => G.achievements[a.id]).length;
+  const pct = (done / ACHIEVEMENTS.length) * 100;
+  return `${pageHead('trophy', 'Achievements', `${done} of ${ACHIEVEMENTS.length} unlocked.`)}
+  <section class="hero hero-compact" style="text-align:left">
+    <div class="goal-row"><span>Progress</span><span>${done} / ${ACHIEVEMENTS.length}</span></div>
+    <div class="bar"><i style="width:${Math.max(pct, 1.5)}%"></i></div>
+  </section>
+  <div class="ach-grid">${ACHIEVEMENTS.map(a => `<article class="card ach ${G.achievements[a.id] ? 'done' : ''}">
+    <span class="ach-icon"><i class="fas fa-${G.achievements[a.id] ? 'check' : 'lock'}" aria-hidden="true"></i></span>
+    <div>
+      <h3>${a.name}</h3>
+      <p>${a.desc}</p>
+    </div>
+  </article>`).join('')}</div>`;
 }
 
-// ===== THEME BUTTONS =====
-function initThemeButtons() {
-  const el = document.getElementById('theme-buttons');
-  el.innerHTML = THEMES.map(t =>
-    `<div id="theme-${t}" class="theme-btn ${G.theme===t?'active':''}" style="background:linear-gradient(135deg,${THEME_COLORS[t]})" onclick="G.theme='${t}';applyTheme('${t}');document.getElementById('popup-theme').classList.remove('visible')"></div>`
-  ).join('');
+function tabSettings() {
+  return `${pageHead('cog', 'Settings', 'Save management, appearance and the scary button.')}
+  <div class="settings-grid">
+    <section class="card settings-card">
+      <h2><i class="fas fa-save" aria-hidden="true"></i> Save &amp; load</h2>
+      <p>Progress autosaves every 30 seconds, and whenever you hide or close the tab.</p>
+      <div class="settings-btns">
+        <button type="button" class="btn" onclick="saveGame()">Save now</button>
+        <button type="button" class="btn" onclick="openModal('modal-load')">Load save</button>
+        <button type="button" class="btn" onclick="exportSave()">Copy save</button>
+        <button type="button" class="btn" onclick="downloadSave()">Download</button>
+      </div>
+    </section>
+    <section class="card settings-card">
+      <h2><i class="fas fa-palette" aria-hidden="true"></i> Appearance</h2>
+      <p>Current theme: <b style="color:var(--text)">${cap(G.theme)}</b>. All ten themes are fully readable.</p>
+      <div class="settings-btns">
+        <button type="button" class="btn" onclick="openModal('modal-theme')">Change theme</button>
+        <button type="button" class="btn" onclick="showWelcome()">Show welcome again</button>
+      </div>
+    </section>
+    <section class="card settings-card danger">
+      <h2><i class="fas fa-trash" aria-hidden="true"></i> Danger zone</h2>
+      <p>Deletes your save and every bit of progress permanently.</p>
+      <div class="settings-btns">
+        <button type="button" class="btn btn-bad" onclick="hardReset()">Hard reset</button>
+      </div>
+    </section>
+  </div>`;
+}
+
+function tabChangelog() {
+  return `${pageHead('list', 'Changelog', 'Everything that changed, newest first.')}
+  ${CHANGELOG.map(c => `<section class="card version-card ${c.latest ? 'latest' : ''}">
+    <div class="version-top">
+      <span class="version-tag">${c.latest ? 'latest' : 'v' + c.v}</span>
+      <h2 class="version-title">v${c.v} — ${c.title}</h2>
+    </div>
+    <ul class="changelog-list">${c.items.map(i => `<li>${i}</li>`).join('')}</ul>
+  </section>`).join('')}`;
+}
+
+function tabAbout() {
+  return `${pageHead('question-circle', 'About this?', 'A little history of a tiny frequency game.')}
+  <section class="card" style="padding:26px">
+    <div class="about-text">
+      <p>This game started out as a blank page with text saying <strong>"it's coming soon."</strong></p>
+      <p>Then it showed regular buttons and a Hz meter (just orange).</p>
+      <p>Then it changed to a blue theme with tabs until <strong>v0.3.2a</strong>.</p>
+      <p>Then it was entirely <strong>CHANGED</strong> and had a new look.</p>
+      <p>And now… it's the game you're playing. It's been quite a journey — and the long gap since the last update was mostly spent on all of the fixes and styling you see now.</p>
+      <p style="text-align:center;font-style:italic">This wouldn't be possible without you guys.</p>
+    </div>
+    <p class="signature rainbow-text">Sincerely, Rubix.</p>
+  </section>`;
+}
+
+function tabHtml() {
+  if (activeTab === 'hz') return tabHz();
+  if (activeTab === 'volume') return tabVolume();
+  if (activeTab === 'speakers') return tabSpeakers();
+  if (activeTab === 'infinity') return tabInfinity();
+  if (activeTab === 'eternity') return tabEternity();
+  if (activeTab === 'machines') return tabMachines();
+  if (activeTab === 'automator') return tabAutomator();
+  if (activeTab === 'achievements') return tabAchievements();
+  if (activeTab === 'settings') return tabSettings();
+  if (activeTab === 'changelog') return tabChangelog();
+  if (activeTab === 'about') return tabAbout();
+  return '';
+}
+
+// ===== RENDER =====
+function tabReady(id) {
+  if (id === 'volume') return !G.volumeUnlocked ? G.hz.gte(1e6) : calcVolGain().gte(1);
+  if (id === 'speakers') return !G.speakersUnlocked ? G.volume.gte(100) : calcSpkGain().gte(1);
+  if (id === 'infinity') return calcInfGain().gte(1);
+  if (id === 'eternity') return calcEtGain().gte(1);
+  return false;
+}
+
+let sidebarSig = null;
+
+function renderSidebar(force = false) {
+  const visible = TABS.filter(t => !t.hidden || !t.hidden());
+  const sig = visible.map(t => `${t.id}:${activeTab === t.id ? 1 : 0}:${tabReady(t.id) ? 1 : 0}`).join(',');
+  if (!force && sig === sidebarSig) return;
+  sidebarSig = sig;
+
+  $('sidebar-tabs').innerHTML = visible.map(tab => {
+    const active = activeTab === tab.id;
+    const ready = tabReady(tab.id);
+    return `<button type="button" class="tab layer-${tab.layer}" onclick="switchTab('${tab.id}')" aria-current="${active ? 'true' : 'false'}">
+      <span class="tab-icon" aria-hidden="true"><i class="fas fa-${tab.icon}"></i></span>
+      <span class="tab-label">${tab.name}</span>
+      ${ready ? `<span class="tab-ready" title="Prestige available" aria-label="Prestige available"></span>` : ''}
+    </button>`;
+  }).join('');
+}
+
+function renderContent(force = false) {
+  const el = $('main-content');
+  if (!el) return;
+  // The automator owns a live <textarea>: never blow it away while it is on screen.
+  if (!force && activeTab === 'automator' && el.querySelector('#auto-editor')) {
+    updateAutomator();
+    return;
+  }
+  el.innerHTML = `<div class="page">${tabHtml()}</div>`;
+}
+
+function updateAutomator() {
+  const c = $('auto-console');
+  if (c) {
+    const stick = c.scrollTop + c.clientHeight >= c.scrollHeight - 24;
+    c.innerHTML = consoleHtml();
+    if (stick) c.scrollTop = c.scrollHeight;
+  }
+  const s = $('auto-status');
+  if (s) s.innerHTML = statusHtml();
+}
+
+function updateSaveNote() {
+  const n = $('save-note');
+  if (!n) return;
+  if (!lastSaveAt) { n.textContent = 'Autosave on'; return; }
+  const secs = Math.max(0, Math.round((Date.now() - lastSaveAt) / 1000));
+  n.textContent = secs < 2 ? 'Saved just now' : `Saved ${secs}s ago`;
+}
+
+function render(force = false) {
+  renderSidebar(force);
+  renderContent(force);
+  updateSaveNote();
+}
+
+function switchTab(name) {
+  if (activeTab === name) return;
+  activeTab = name;
+  render(true);
+  const c = $('main-content');
+  if (c) c.scrollTop = 0;
 }
 
 // ===== ACHIEVEMENTS =====
@@ -1194,61 +2133,127 @@ function checkAchievements() {
   ACHIEVEMENTS.forEach(a => {
     if (!G.achievements[a.id] && a.check()) {
       G.achievements[a.id] = true;
-      showPopup(`Achievement: ${a.name}!`, 'achievement');
+      toast(`Achievement: ${a.name}!`, 'success');
     }
   });
 }
 
 // ===== PASSIVE GENERATION =====
-function passiveTick() {
+function passiveTick(dt) {
   const il = (id) => getUpLevel('infinity', id);
   const el = (id) => getUpLevel('eternity', id);
-  
+
   if (il(15).gt(0) && G.infinityUnlocked) {
-    let gain = il(15).times(0.01).div(30);
+    let gain = il(15).times(0.01).times(dt);
     if (el(12).gt(0)) gain = gain.times(Decimal.pow(1000, el(12)));
     G.infinity = G.infinity.plus(gain);
   }
-  
+
   if (el(20).gt(0) && G.eternityUnlocked) {
-    G.eternity = G.eternity.plus(el(20).times(0.001).div(30));
+    G.eternity = G.eternity.plus(el(20).times(0.001).times(dt));
   }
 }
 
 // ===== GAME LOOP =====
-function gameLoop() {
-  G.hz = G.hz.plus(calcHzPerSec().div(30));
-  passiveTick();
-  
-  // Check rainbow machine -> unlock automator
+let lastTick = Date.now();
+let lastRender = 0;
+
+// Re-rendering replaces the DOM, which can swallow a click or a text selection
+// that is in progress. Pause the visual refresh while the player is interacting.
+let pointerDown = false;
+let pointerDownAt = 0;
+let interactionUntil = 0;
+
+const pointerStarted = () => { pointerDown = true; pointerDownAt = Date.now(); };
+const pointerEnded = () => { pointerDown = false; interactionUntil = Date.now() + 250; };
+
+document.addEventListener('pointerdown', pointerStarted, true);
+document.addEventListener('mousedown', pointerStarted, true);
+document.addEventListener('pointerup', pointerEnded, true);
+document.addEventListener('mouseup', pointerEnded, true);
+document.addEventListener('pointercancel', pointerEnded, true);
+document.addEventListener('keydown', () => { interactionUntil = Date.now() + 300; }, true);
+document.addEventListener('keyup', () => { interactionUntil = Date.now() + 300; }, true);
+window.addEventListener('blur', () => { pointerDown = false; });
+
+function hasSelection() {
+  try {
+    const sel = window.getSelection && window.getSelection();
+    return !!(sel && String(sel).length > 0);
+  } catch (e) { return false; }
+}
+
+function canRefresh() {
+  return !pointerDown && Date.now() > interactionUntil && !hasSelection();
+}
+
+function tick() {
+  const now = Date.now();
+  if (pointerDown && now - pointerDownAt > 5000) pointerDown = false; // safety valve
+  let dt = (now - lastTick) / 1000;
+  lastTick = now;
+  if (!isFinite(dt) || dt < 0) dt = 0;
+  dt = Math.min(dt, 1); // keep progress sane if the tab was throttled
+
+  G.hz = G.hz.plus(calcHzPerSec().times(dt));
+  passiveTick(dt);
+
   if (G.infinity.gte(1e80) && !G.automatorUnlocked) {
     G.automatorUnlocked = true;
-    showPopup('Automator Unlocked!', 'achievement');
+    toast('Automator unlocked!', 'success');
   }
-  
-  // Machines unlock
   if (G.infinity.gte(1e6) && !G.machinesUnlocked) {
     G.machinesUnlocked = true;
   }
-  
-  // Triggers
+
   if (G.hz.gte(G.infinityReq) && !G.infinityUnlocked) triggerInfinityDialog();
   if (G.infinity.gte(G.eternityReq) && !G.eternityUnlocked) triggerEternityDialog();
-  
+
   checkAchievements();
   tickAutomator();
-  render();
+
+  if (now - lastRender > 120 && canRefresh()) {
+    lastRender = now;
+    render();
+  }
+}
+
+// ===== EDITOR HELPERS =====
+function onEditorInput(el) {
+  G.automatorCode = el.value;
+}
+function editorKey(e) {
+  if (e.key !== 'Tab') return;
+  e.preventDefault();
+  const el = e.target;
+  const start = el.selectionStart, end = el.selectionEnd;
+  el.value = el.value.slice(0, start) + '  ' + el.value.slice(end);
+  el.selectionStart = el.selectionEnd = start + 2;
+  G.automatorCode = el.value;
 }
 
 // ===== INIT =====
-const savedData = localStorage.getItem('hzSave');
-if (savedData) loadSaveData(savedData);
-applyTheme(G.theme);
-initThemeButtons();
-render();
+(function init() {
+  let saved = null;
+  try { saved = localStorage.getItem('hzSave'); } catch (e) { /* storage blocked */ }
 
-setInterval(gameLoop, 1000 / 30);
-setInterval(() => { saveGame(); }, 30000);
+  if (saved) loadSaveData(saved);
+  document.title = `Hertz Incremental — v${VERSION}`;
+  const chip = $('version-chip');
+  if (chip) chip.textContent = 'v' + VERSION;
+  renderThemeSwatches();
+  applyTheme(G.theme);
+  render(true);
+  maybeShowWelcome();
+
+  setInterval(tick, 1000 / 30);
+  setInterval(() => saveGame(true), 30000);
+})();
+
+// Save whenever the page is hidden or closed.
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(true); });
+window.addEventListener('pagehide', () => saveGame(true));
+window.addEventListener('beforeunload', () => saveGame(true));
 </script>
 </body>
 </html>
