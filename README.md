@@ -21,6 +21,9 @@ HzScript: buymaxall base / prestige / all
 ## MAIN IMPROVEMENTS
 You can now bulk max all on the layers
 new prestige
+# 0.4.51a
+## MAIN IMPROVEMENTS
+you can now automate the main layers.
 ## Bug fixes?:
 way too much
 ## Planned updates
@@ -30,6 +33,9 @@ done
 0.4.4a: PROGRAMMING LANGUAGE OF ITS OWN????!?! (Now done!)
 0.4.5a: Sound crystals (boosts all layers) + bulk buy buttons (Now done!)  
 0.4.51a: automator LOOPS — buymaxautoall (Now done!)  
+0.4.4a: PROGRAMMING LANGUAGE OF ITS OWN????!?! (Now done!)  
+0.4.5a: Sound crystals (boosts All prestige layers) (in progress)  
 0.4.6a: Layer breaking..?  
-0.4.7a: Superlayers (after tiers) and many more
+0.4.7a: Superlayers (after tiers) and many more  
+0.4.8a: Supertiers (what) and many more  
 0.5b: [REDACTED]
