@@ -10,17 +10,18 @@ get eternity
 get eternity upgrade  
 automate stuff  
 and thats it for all.
-# 0.4.46a
+# 0.4.46.1a
 ## MAIN IMPROVEMENTS
-none currently
+You can now bulk max all on the layers
+new prestige
 ## Bug fixes?:
-A lot of them???
+way too much
 ## Planned updates
 done  
 done  
 done  
 0.4.4a: PROGRAMMING LANGUAGE OF ITS OWN????!?! (Now done!)
-0.4.5a: Sound crystals (boosts All prestige layers* (*not hz))  
+0.4.5a: Sound crystals (boosts All prestige layers)  
 0.4.6a: Layer breaking..?  
 0.4.7a: Superlayers (after tiers) and many more
 0.5b: [REDACTED]
