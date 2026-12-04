@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05060a">
-<title>Hertz Incremental — v0.4.46a</title>
+<title>Hertz Incremental — v0.4.5a</title>
 <script src="pdecimal.js"></script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
@@ -134,6 +134,8 @@ body.theme-white{
 .layer-brown{--c:#a1887f;--on-c:#170f0c}
 .layer-mono{--c:#9aa4b2;--on-c:#0a0c14}
 .layer-rainbow{--c:#ec4899;--on-c:#fff}
+/* Sound Crystals: light cyan grey -> sky blue gray */
+.layer-crystal{--c:#a8d5e2;--c2:#8ba7ba;--on-c:#04222b}
 body.theme-white .layer-red{--c:#dc2626;--on-c:#fff}
 body.theme-white .layer-orange{--c:#c2410c;--on-c:#fff}
 body.theme-white .layer-yellow{--c:#a16207;--on-c:#fff}
@@ -145,6 +147,7 @@ body.theme-white .layer-pink{--c:#be185d;--on-c:#fff}
 body.theme-white .layer-brown{--c:#6d4c41;--on-c:#fff}
 body.theme-white .layer-mono{--c:#475569;--on-c:#fff}
 body.theme-white .layer-rainbow{--c:#be185d;--on-c:#fff}
+body.theme-white .layer-crystal{--c:#4a7c8f;--c2:#5f8194;--on-c:#fff}
 body.theme-white .layer-hz{--c:var(--text);--on-c:#fff}
 
 /* ============================================================
@@ -223,6 +226,7 @@ body.theme-white .layer-hz{--c:var(--text);--on-c:#fff}
 }
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:2px}
 .section-head .section-title{margin:0}
+.bulk-btns{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .btn-max-all:not(:disabled){border-color:var(--accent);color:var(--accent)}
 .btn-max-all:hover:not(:disabled){background:var(--accent);border-color:transparent;color:var(--on-accent)}
 
@@ -426,6 +430,12 @@ details.doc[open]>summary::after{transform:rotate(180deg)}
   font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
 }
 .version-card.latest .version-tag{color:var(--ok);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.13)}
+.changelog-note{
+  margin-top:-4px;padding:14px 18px;border-radius:var(--radius);
+  border:1px solid var(--border);border-left:3px solid var(--accent);
+  background:var(--surface);color:var(--text);
+  font-size:.95rem;font-weight:600;line-height:1.6;
+}
 .changelog-list{display:flex;flex-direction:column;gap:6px;font-size:.85rem;line-height:1.5;color:var(--dim)}
 .changelog-list li{display:flex;gap:9px}
 .changelog-list li::before{content:'\25B8';flex:0 0 auto;color:var(--accent)}
@@ -454,6 +464,16 @@ details.doc[open]>summary::after{transform:rotate(180deg)}
   animation:gradShift 6s ease infinite;
 }
 body.theme-white .rainbow-text{filter:brightness(.7) saturate(1.8)}
+/* Sound Crystals text/button gradient */
+.grad-crystal{
+  background:linear-gradient(90deg,#d3e8ee,#a8d5e2,#8ba7ba,#a8d5e2);
+  background-size:200% 200%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  animation:gradShift 8s ease infinite;
+}
+body.theme-white .grad-crystal{background-image:linear-gradient(90deg,#3f6474,#4a7c8f,#5f8194,#3f6474)}
+.btn-layer-grad{background:linear-gradient(135deg,var(--c),var(--c2));border-color:transparent;color:var(--on-c);box-shadow:0 10px 24px rgba(0,0,0,.2)}
+.btn-layer-grad:hover:not(:disabled){filter:brightness(1.08);border-color:transparent;background:linear-gradient(135deg,var(--c),var(--c2))}
 .layer-rainbow .m-name{
   background:linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#60a5fa,#c084fc,#f472b6);
   background-size:200% 200%;-webkit-background-clip:text;background-clip:text;
@@ -635,7 +655,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
     </div>
     <nav class="tabs" id="sidebar-tabs" aria-label="Game sections"></nav>
     <div class="sidebar-foot">
-      <span class="version-chip" id="version-chip">v0.4.46a</span>
+      <span class="version-chip" id="version-chip">v0.4.5a</span>
       <span class="save-note" id="save-note">Autosave on</span>
     </div>
   </aside>
@@ -741,7 +761,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
         Let's go <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="welcome-foot">v0.4.46a · you can reopen this from Settings</p>
+    <p class="welcome-foot">v0.4.5a · you can reopen this from Settings</p>
   </div>
 </div>
 
@@ -750,7 +770,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
 const D = (x) => new Decimal(x);
 const ZERO = D(0);
 const ONE = D(1);
-const VERSION = '0.4.46a';
+const VERSION = '0.4.5a';
 const $ = (id) => document.getElementById(id);
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
@@ -823,8 +843,30 @@ const UPGRADES = {
     {id:18,name:'Absolute Power',desc:'Et gain ×(Et+1)',base:1e5,mult:5e6,icon:'fire-alt',color:'green'},
     {id:19,name:'Omniscience',desc:'All resources ×1e500',base:2.5e5,mult:1e7,icon:'eye',color:'green'},
     {id:20,name:'End of Time',desc:'Passive Et 0.001/s/lvl',base:1e6,mult:1e8,icon:'skull-crossbones',color:'green'}
+  ],
+  // ===== SOUND CRYSTALS (15 upgrades, boosts every layer) =====
+  crystal: [
+    {id:1,name:'Crystal Hum',desc:'Hz/s ×(Crystals+1)',base:1,mult:5,icon:'gem',color:'crystal'},
+    {id:2,name:'Volume Chime',desc:'Volume gain ×100',base:2,mult:8,icon:'music',color:'crystal'},
+    {id:3,name:'Speaker Chime',desc:'Speaker gain ×100',base:3,mult:12,icon:'volume-up',color:'crystal'},
+    {id:4,name:'Infinity Chime',desc:'Infinity gain ×50',base:5,mult:20,icon:'infinity',color:'crystal'},
+    {id:5,name:'Eternity Chime',desc:'Eternity gain ×25',base:8,mult:30,icon:'hourglass-half',color:'crystal'},
+    {id:6,name:'Crystal Alloy',desc:'ALL layers ×10',base:12,mult:40,icon:'layer-group',color:'crystal'},
+    {id:7,name:'Refraction',desc:'Hz/s ×(Crystals+1)³',base:20,mult:55,icon:'wave-square',color:'crystal'},
+    {id:8,name:'Chromatic Boost',desc:'Hz/s ×1e10',base:35,mult:75,icon:'bolt',color:'crystal'},
+    {id:9,name:'Harmonic Growth',desc:'Crystal gain ×2',base:60,mult:100,icon:'star',color:'crystal'},
+    {id:10,name:'Prismatic Volume',desc:'Volume gain ×(Crystals+1)',base:100,mult:150,icon:'fire',color:'crystal'},
+    {id:11,name:'Prismatic Speakers',desc:'Speaker gain ×√(Crystals+1)',base:175,mult:220,icon:'atom',color:'crystal'},
+    {id:12,name:'Infinite Refraction',desc:'Infinity gain ×(Crystals+1)',base:300,mult:320,icon:'cube',color:'crystal'},
+    {id:13,name:'Eternal Refraction',desc:'Eternity gain ×√(Crystals+1)',base:500,mult:450,icon:'eye',color:'crystal'},
+    {id:14,name:'Crystal Core',desc:'Hz/s ×(Crystals+1)⁵',base:1000,mult:650,icon:'crown',color:'crystal'},
+    {id:15,name:'Total Resonance',desc:'All layers ×1e25',base:5000,mult:1000,icon:'sync-alt',color:'crystal'}
   ]
 };
+
+// Layer groups used by the bulk "Buy Max All … Layers" buttons.
+const BASE_LAYERS = ['hz', 'volume', 'speaker'];
+const PRESTIGE_LAYERS = ['infinity', 'eternity', 'crystal'];
 
 const ACHIEVEMENTS = [
   {id:'ach1',name:'First Hertz',desc:'Reach 1 Hz',check:()=>G.hz.gte(1)},
@@ -855,6 +897,7 @@ const TABS = [
   {id:'speakers',name:'Speakers',icon:'broadcast-tower',layer:'teal',hidden:()=>!G.speakersUnlocked},
   {id:'infinity',name:'Infinity',icon:'infinity',layer:'pink',hidden:()=>!G.infinityUnlocked},
   {id:'eternity',name:'Eternity',icon:'hourglass-half',layer:'green',hidden:()=>!G.eternityUnlocked},
+  {id:'crystals',name:'Crystals',icon:'gem',layer:'crystal',hidden:()=>!G.crystalsUnlocked},
   {id:'machines',name:'Machines',icon:'cogs',layer:'purple',hidden:()=>!G.machinesUnlocked},
   {id:'automator',name:'Automator',icon:'code',layer:'blue',hidden:()=>!G.automatorUnlocked},
   {id:'achievements',name:'Achievements',icon:'trophy',layer:'green'},
@@ -886,7 +929,16 @@ const MACHINES = [
 
 const CHANGELOG = [
   {
-    v:VERSION, title:'The Long-Awaited Cleanup', latest:true, items:[
+    v:VERSION, title:'Bulk In Layers Update', latest:true, items:[
+      'NEW: Sound Crystals — a prestige layer at 10^10^3 (1e1000) Eternity with 15 upgrades that boost every layer',
+      'Buy Max All Layers — maxes Hz, Volume and Speaker upgrades in one click',
+      'Buy Max All Prestige Layers — maxes Infinity, Eternity and Crystal upgrades in one click',
+      'HzScript: buymaxall base / prestige / all',
+      'Sound Crystal tab with its own prestige button, gradient and upgrade tree'
+    ]
+  },
+  {
+    v:'0.4.46a', title:'The Long-Awaited Cleanup', items:[
       'Complete visual overhaul — new design system, glass cards and a calmer layout',
       'First-time welcome window (this one!) and a changelog you can revisit',
       'Theme engine rewritten: every theme now has readable text, modals and toasts',
@@ -922,11 +974,11 @@ let automatorRunning = false;
 
 function makeDefaultState() {
   let s = {
-    hz: ZERO, volume: ZERO, speakers: ZERO, infinity: ZERO, eternity: ZERO,
+    hz: ZERO, volume: ZERO, speakers: ZERO, infinity: ZERO, eternity: ZERO, crystals: ZERO,
     volumeUnlocked: false, speakersUnlocked: false,
-    infinityUnlocked: false, eternityUnlocked: false,
+    infinityUnlocked: false, eternityUnlocked: false, crystalsUnlocked: false,
     infinityReq: D("1e308"), infinityTimes: ZERO,
-    eternityReq: D("1e308"), eternityTimes: ZERO,
+    eternityReq: D("1e308"), eternityTimes: ZERO, crystalTimes: ZERO,
     machinesUnlocked: false, automatorUnlocked: false,
     infinityDialogShown: false, eternityDialogShown: false,
     achievements: {}, theme: 'black',
@@ -1073,8 +1125,17 @@ function calcHzPerSec() {
     b = b.times(ib);
   }
 
+  if (G.crystalsUnlocked) {
+    const cl = (id) => getUpLevel('crystal', id);
+    if (cl(1).gt(0)) b = b.times(G.crystals.plus(1).pow(cl(1)));
+    if (cl(7).gt(0)) b = b.times(G.crystals.plus(1).pow(cl(7).times(3)));
+    if (cl(8).gt(0)) b = b.times(Decimal.pow(1e10, cl(8)));
+    if (cl(14).gt(0)) b = b.times(G.crystals.plus(1).pow(cl(14).times(5)));
+  }
+
   b = b.times(machineBoost());
   b = b.times(eternityBoost());
+  b = b.times(crystalBoost());
 
   if (b.gte("1e100")) b = softcap(b, D("1e100"), 0.75);
   return b;
@@ -1094,7 +1155,12 @@ function calcVolGain() {
   if (il(6).gt(0)) b = b.times(G.infinity.plus(1).pow(il(6)));
   if (il(10).gt(0)) b = b.times(Decimal.pow(50, il(10)));
   if (el(4).gt(0)) b = b.times(Decimal.pow(1000, el(4)));
-  b = b.times(machineBoost()).times(eternityBoost()).times(volNerf());
+  if (G.crystalsUnlocked) {
+    const cl = (id) => getUpLevel('crystal', id);
+    if (cl(2).gt(0)) b = b.times(Decimal.pow(100, cl(2)));
+    if (cl(10).gt(0)) b = b.times(G.crystals.plus(1).pow(cl(10)));
+  }
+  b = b.times(machineBoost()).times(eternityBoost()).times(crystalBoost()).times(volNerf());
   return b.floor();
 }
 
@@ -1108,7 +1174,12 @@ function calcSpkGain() {
   if (il(8).gt(0)) b = b.times(G.infinity.plus(1).pow(il(8).times(0.75)));
   if (il(12).gt(0)) b = b.times(Decimal.pow(25, il(12)));
   if (el(4).gt(0)) b = b.times(Decimal.pow(1000, el(4)));
-  b = b.times(machineBoost()).times(eternityBoost()).times(spkNerf());
+  if (G.crystalsUnlocked) {
+    const cl = (id) => getUpLevel('crystal', id);
+    if (cl(3).gt(0)) b = b.times(Decimal.pow(100, cl(3)));
+    if (cl(11).gt(0)) b = b.times(G.crystals.plus(1).pow(cl(11).times(0.5)));
+  }
+  b = b.times(machineBoost()).times(eternityBoost()).times(crystalBoost()).times(spkNerf());
   return b.floor();
 }
 
@@ -1119,7 +1190,12 @@ function calcInfGain() {
   const el = (id) => getUpLevel('eternity', id);
   if (il(14).gt(0)) b = b.times(Decimal.pow(2, il(14)));
   if (el(2).gt(0)) b = b.times(Decimal.pow(100, el(2)));
-  b = b.times(machineBoost()).times(eternityBoost());
+  if (G.crystalsUnlocked) {
+    const cl = (id) => getUpLevel('crystal', id);
+    if (cl(4).gt(0)) b = b.times(Decimal.pow(50, cl(4)));
+    if (cl(12).gt(0)) b = b.times(G.crystals.plus(1).pow(cl(12)));
+  }
+  b = b.times(machineBoost()).times(eternityBoost()).times(crystalBoost());
   return b.floor().max(1);
 }
 
@@ -1129,6 +1205,33 @@ function calcEtGain() {
   const el = (id) => getUpLevel('eternity', id);
   if (el(10).gt(0)) b = b.times(machineBoost().log10().plus(1));
   if (el(18).gt(0)) b = b.times(G.eternity.plus(1).pow(el(18)));
+  if (G.crystalsUnlocked) {
+    const cl = (id) => getUpLevel('crystal', id);
+    if (cl(5).gt(0)) b = b.times(Decimal.pow(25, cl(5)));
+    if (cl(13).gt(0)) b = b.times(G.crystals.plus(1).pow(cl(13).times(0.5)));
+  }
+  b = b.times(crystalBoost());
+  return b.floor().max(1);
+}
+
+// ===== SOUND CRYSTALS =====
+const CRYSTAL_REQ = D("1e1000"); // 10^10^3 Eternity
+
+// Sound Crystals resonate through every layer.
+function crystalBoost() {
+  if (!G.crystalsUnlocked) return ONE;
+  const cl = (id) => getUpLevel('crystal', id);
+  let b = G.crystals.plus(1).pow(0.5);
+  if (cl(6).gt(0)) b = b.times(Decimal.pow(10, cl(6)));
+  if (cl(15).gt(0)) b = b.times(Decimal.pow("1e25", cl(15)));
+  return b;
+}
+
+function calcCrystalGain() {
+  if (G.eternity.lt(CRYSTAL_REQ)) return ZERO;
+  const cl = (id) => getUpLevel('crystal', id);
+  let b = G.eternity.log10().div(1000).floor();
+  if (cl(9).gt(0)) b = b.times(Decimal.pow(2, cl(9)));
   return b.floor().max(1);
 }
 
@@ -1139,6 +1242,7 @@ function getCurrency(type) {
   if (type==='speaker') return G.speakers;
   if (type==='infinity') return G.infinity;
   if (type==='eternity') return G.eternity;
+  if (type==='crystal') return G.crystals;
   return ZERO;
 }
 function setCurrency(type, v) {
@@ -1147,6 +1251,7 @@ function setCurrency(type, v) {
   if (type==='speaker') G.speakers = v;
   if (type==='infinity') G.infinity = v;
   if (type==='eternity') G.eternity = v;
+  if (type==='crystal') G.crystals = v;
 }
 
 function buyUp(type, id) {
@@ -1288,6 +1393,44 @@ function uiBuyMaxAll(type) {
   if (activeTab !== 'automator') render(true);
 }
 
+// ===== BULK LAYER GROUPS =====
+function anyAffordableGroup(types) {
+  return types.some(t => UPGRADES[t].some(u => getCurrency(t).gte(getUpCost(t, u.id))));
+}
+
+function buyMaxAllGroup(types) {
+  let levels = ZERO;
+  const per = [];
+  types.forEach(t => {
+    const res = buyMaxAll(t);
+    if (res.levels.gt(0)) {
+      levels = levels.plus(res.levels);
+      per.push(`${t} +${fmt(res.levels)}`);
+    }
+  });
+  return {levels, per};
+}
+
+function uiBuyMaxAllLayers() {
+  const res = buyMaxAllGroup(BASE_LAYERS);
+  if (res.levels.gt(0)) {
+    toast(`Maxed Hz, Volume & Speakers: +${fmt(res.levels)} levels`, 'success');
+  } else {
+    toast('No base-layer upgrades are affordable yet', 'error');
+  }
+  if (activeTab !== 'automator') render(true);
+}
+
+function uiBuyMaxAllPrestige() {
+  const res = buyMaxAllGroup(PRESTIGE_LAYERS);
+  if (res.levels.gt(0)) {
+    toast(`Maxed prestige layers: +${fmt(res.levels)} levels`, 'success');
+  } else {
+    toast('No prestige upgrades are affordable yet', 'error');
+  }
+  if (activeTab !== 'automator') render(true);
+}
+
 // ===== PRESTIGE =====
 function resetHz() {
   G.hz = ZERO;
@@ -1316,6 +1459,10 @@ function resetEt() {
   G.eternityTimes = ZERO;
   G.infinity = ZERO;
   resetInf();
+}
+// Crystal upgrades are permanent (nothing sits above them yet).
+function resetCrystal() {
+  UPGRADES.crystal.forEach(u => setUpLevel('crystal', u.id, ZERO));
 }
 
 function prestigeVolume() {
@@ -1371,6 +1518,19 @@ function doEternity() {
   G.infinity = ZERO; resetInf();
   toast(`+${fmt(g.max(1))} Eternity`, 'success');
 }
+
+// ===== SOUND CRYSTAL PRESTIGE =====
+function doCrystals() {
+  const g = calcCrystalGain();
+  if (g.lt(1)) return;
+  G.crystals = G.crystals.plus(g);
+  G.crystalsUnlocked = true;
+  G.crystalTimes = G.crystalTimes.plus(1);
+  G.eternity = ZERO;
+  resetEt(); // wipes Eternity upgrades/requirements and everything below
+  toast(`+${fmt(g)} Sound Crystals`, 'success');
+}
+
 function bulkEternity() {
   let total = ZERO, count = 0;
   while (G.infinity.gte(G.eternityReq) && count < 10000) {
@@ -1566,6 +1726,7 @@ function autoLayerType(name) {
   if (name === 'speaker' || name === 'speakers' || name === 'spk') return 'speaker';
   if (name === 'infinity' || name === 'inf') return 'infinity';
   if (name === 'eternity' || name === 'et') return 'eternity';
+  if (name === 'crystal' || name === 'crystals' || name === 'sc') return 'crystal';
   return null;
 }
 
@@ -1576,6 +1737,7 @@ function getResource(name) {
   if (name === 'speakers' || name === 'spk') return G.speakers;
   if (name === 'infinity' || name === 'inf') return G.infinity;
   if (name === 'eternity' || name === 'et') return G.eternity;
+  if (name === 'crystals' || name === 'crystal' || name === 'sc') return G.crystals;
   if (name === 'hzpersec' || name === 'hzps') return calcHzPerSec();
   return ZERO;
 }
@@ -1598,9 +1760,21 @@ function execCommand(parsed) {
   if (parsed.type === 'buy') { buyUp(parsed.layer, parsed.id); autoLog(`Bought ${parsed.layer} #${parsed.id}`, 'success'); return true; }
   if (parsed.type === 'buymax') { buyMaxUp(parsed.layer, parsed.id); autoLog(`BuyMax ${parsed.layer} #${parsed.id}`, 'success'); return true; }
   if (parsed.type === 'buymaxall') {
-    const type = autoLayerType(parsed.layer);
+    const key = String(parsed.layer || '').toLowerCase();
+    let group = null;
+    if (key === 'base' || key === 'baselayers') group = BASE_LAYERS;
+    else if (key === 'prestige' || key === 'prestigelayers') group = PRESTIGE_LAYERS;
+    else if (key === 'all' || key === 'everything') group = BASE_LAYERS.concat(PRESTIGE_LAYERS);
+
+    if (group) {
+      const res = buyMaxAllGroup(group);
+      autoLog(`BuyMaxAll ${key}: +${fmt(res.levels)} levels${res.per.length ? ' (' + res.per.join(', ') + ')' : ''}`, 'success');
+      return true;
+    }
+
+    const type = autoLayerType(key);
     if (!type) {
-      autoLog(`buymaxall: unknown layer "${parsed.layer}" (use hz / volume / speaker / infinity / eternity)`, 'error');
+      autoLog(`buymaxall: unknown layer "${parsed.layer}" (hz / volume / speaker / infinity / eternity / crystal, or base / prestige / all)`, 'error');
       return true;
     }
     const res = buyMaxAll(type);
@@ -1842,11 +2016,21 @@ function prestigeCard(layer, icon, title, desc, enabled, action, label, extra = 
 
 function upgradeSection(type, currency) {
   const affordable = UPGRADES[type].some(u => currency.gte(getUpCost(type, u.id)));
+  const baseReady = anyAffordableGroup(BASE_LAYERS);
+  const prestigeReady = anyAffordableGroup(PRESTIGE_LAYERS);
   return `<div class="section-head">
     <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
-    <button type="button" class="btn btn-max-all" onclick="uiBuyMaxAll('${type}')" ${affordable ? '' : 'disabled'}>
-      <i class="fas fa-angle-double-up" aria-hidden="true"></i> Buy Max All
-    </button>
+    <div class="bulk-btns">
+      <button type="button" class="btn btn-max-all" onclick="uiBuyMaxAll('${type}')" ${affordable ? '' : 'disabled'}>
+        <i class="fas fa-angle-double-up" aria-hidden="true"></i> Buy Max All
+      </button>
+      <button type="button" class="btn btn-max-all" onclick="uiBuyMaxAllLayers()" ${baseReady ? '' : 'disabled'}>
+        <i class="fas fa-layer-group" aria-hidden="true"></i> Buy Max All Layers
+      </button>
+      <button type="button" class="btn btn-max-all" onclick="uiBuyMaxAllPrestige()" ${prestigeReady ? '' : 'disabled'}>
+        <i class="fas fa-infinity" aria-hidden="true"></i> Buy Max All Prestige Layers
+      </button>
+    </div>
   </div>
   ${renderUpgradeGrid(type, currency)}`;
 }
@@ -1990,13 +2174,49 @@ function tabInfinity() {
 }
 
 function tabEternity() {
-  return `${pageHead('hourglass-half', 'Eternity', 'The final layer (for now). Every upgrade here is enormous.')}
+  return `${pageHead('hourglass-half', 'Eternity', 'Every upgrade here is enormous — and it leads to Sound Crystals.')}
   <section class="hero">
     <p class="hero-label">Eternity</p>
     <p class="hero-value">${fmt(G.eternity)}</p>
     <p class="hero-sub">Everything <b>${fmt(eternityBoost())}×</b></p>
   </section>
-  ${upgradeSection('eternity', G.eternity)}`;
+  ${upgradeSection('eternity', G.eternity)}
+  ${crystalCard()}`;
+}
+
+function crystalCard() {
+  if (!G.crystalsUnlocked) {
+    return `<section class="card prestige layer-crystal" style="opacity:.8">
+      <div class="prestige-body">
+        <h2><i class="fas fa-gem" aria-hidden="true"></i> Sound Crystals</h2>
+        <p>Locked — reach <b>${fmt(CRYSTAL_REQ)}</b> Eternity. You are at <b>${fmt(G.eternity)}</b>.</p>
+        <div class="bar" style="margin-top:10px"><i style="width:${Math.max(goalPct(G.eternity, CRYSTAL_REQ), 1.5)}%"></i></div>
+      </div>
+      <button type="button" class="btn btn-lg" disabled><i class="fas fa-lock" aria-hidden="true"></i> Locked</button>
+    </section>`;
+  }
+  const gain = calcCrystalGain();
+  return `<section class="card prestige layer-crystal">
+    <div class="prestige-body">
+      <h2 class="grad-crystal"><i class="fas fa-gem" aria-hidden="true"></i> Sound Crystal Prestige</h2>
+      <p>Trade all Eternity for <b>${fmt(gain)}</b> Sound Crystal${gain.eq(1) ? '' : 's'} — they boost <b>every</b> layer.</p>
+      <p>Collected <b>${fmt(G.crystalTimes)}</b>× · requires ${fmt(CRYSTAL_REQ)} Eternity</p>
+    </div>
+    <button type="button" class="btn btn-lg btn-layer-grad" onclick="doCrystals()" ${gain.gte(1) ? '' : 'disabled'}>
+      <i class="fas fa-gem" aria-hidden="true"></i> Collect Crystals
+    </button>
+  </section>`;
+}
+
+function tabCrystals() {
+  return `${pageHead('gem', 'Sound Crystals', 'Crystals resonate through every layer below them.')}
+  <section class="hero">
+    <p class="hero-label">Sound Crystals</p>
+    <p class="hero-value grad-crystal">${fmt(G.crystals)}</p>
+    <p class="hero-sub">All layers <b>${fmt(crystalBoost())}×</b> · collected <b>${fmt(G.crystalTimes)}</b>×</p>
+  </section>
+  ${crystalCard()}
+  ${upgradeSection('crystal', G.crystals)}`;
 }
 
 function tabMachines() {
@@ -2051,6 +2271,7 @@ function tabAutomator() {
           <p><code>buy &lt;layer&gt; &lt;id&gt;</code> — buy one upgrade</p>
           <p><code>buymax &lt;layer&gt; &lt;id&gt;</code> — buy as many as you can afford</p>
           <p><code>buymaxall &lt;layer&gt;</code> — buy max on every upgrade in a layer</p>
+          <p><code>buymaxall base</code> / <code>prestige</code> / <code>all</code> — max whole layer groups</p>
           <p><code>prestige &lt;layer&gt;</code> — prestige (volume / speaker / infinity / eternity)</p>
           <p><code>infinity</code> / <code>eternity</code> — quick prestige</p>
           <p><code>bulkinf</code> / <code>bulket</code> — bulk prestige</p>
@@ -2070,14 +2291,14 @@ function tabAutomator() {
       <div class="doc-group">
         <h4>Resources &amp; operators</h4>
         <div class="doc-list">
-          <p><code>hz</code> <code>volume</code>/<code>vol</code> <code>speakers</code>/<code>spk</code> <code>infinity</code>/<code>inf</code> <code>eternity</code>/<code>et</code> <code>hzps</code></p>
+          <p><code>hz</code> <code>volume</code>/<code>vol</code> <code>speakers</code>/<code>spk</code> <code>infinity</code>/<code>inf</code> <code>eternity</code>/<code>et</code> <code>crystals</code>/<code>sc</code> <code>hzps</code></p>
           <p><code>&gt;</code> <code>&lt;</code> <code>&gt;=</code> <code>&lt;=</code> <code>==</code> <code>!=</code></p>
         </div>
       </div>
       <div class="doc-group">
         <h4>Layers</h4>
         <div class="doc-list">
-          <p><code>hz</code> 1–6 · <code>volume</code> 1–6 · <code>speaker</code> 1–7 · <code>infinity</code> 1–15 · <code>eternity</code> 1–20</p>
+          <p><code>hz</code> 1–6 · <code>volume</code> 1–6 · <code>speaker</code> 1–7 · <code>infinity</code> 1–15 · <code>eternity</code> 1–20 · <code>crystal</code> 1–15</p>
         </div>
       </div>
       <div class="doc-group">
@@ -2144,6 +2365,7 @@ function tabSettings() {
 
 function tabChangelog() {
   return `${pageHead('list', 'Changelog', 'Everything that changed, newest first.')}
+  <p class="changelog-note">And now, after 5 months, It is finally being updated again.</p>
   ${CHANGELOG.map(c => `<section class="card version-card ${c.latest ? 'latest' : ''}">
     <div class="version-top">
       <span class="version-tag">${c.latest ? 'latest' : 'v' + c.v}</span>
@@ -2174,6 +2396,7 @@ function tabHtml() {
   if (activeTab === 'speakers') return tabSpeakers();
   if (activeTab === 'infinity') return tabInfinity();
   if (activeTab === 'eternity') return tabEternity();
+  if (activeTab === 'crystals') return tabCrystals();
   if (activeTab === 'machines') return tabMachines();
   if (activeTab === 'automator') return tabAutomator();
   if (activeTab === 'achievements') return tabAchievements();
@@ -2189,6 +2412,7 @@ function tabReady(id) {
   if (id === 'speakers') return !G.speakersUnlocked ? G.volume.gte(100) : calcSpkGain().gte(1);
   if (id === 'infinity') return calcInfGain().gte(1);
   if (id === 'eternity') return calcEtGain().gte(1);
+  if (id === 'crystals') return calcCrystalGain().gte(1);
   return false;
 }
 
@@ -2331,6 +2555,10 @@ function tick() {
   }
   if (G.infinity.gte(1e6) && !G.machinesUnlocked) {
     G.machinesUnlocked = true;
+  }
+  if (G.eternity.gte(CRYSTAL_REQ) && !G.crystalsUnlocked) {
+    G.crystalsUnlocked = true;
+    toast('Sound Crystals unlocked!', 'success');
   }
 
   if (G.hz.gte(G.infinityReq) && !G.infinityUnlocked) triggerInfinityDialog();
