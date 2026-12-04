@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05060a">
-<title>Hertz Incremental — v0.4.5a</title>
+<title>Hertz Incremental — v0.4.51a</title>
 <script src="pdecimal.js"></script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
@@ -655,7 +655,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
     </div>
     <nav class="tabs" id="sidebar-tabs" aria-label="Game sections"></nav>
     <div class="sidebar-foot">
-      <span class="version-chip" id="version-chip">v0.4.5a</span>
+      <span class="version-chip" id="version-chip">v0.4.51a</span>
       <span class="save-note" id="save-note">Autosave on</span>
     </div>
   </aside>
@@ -751,6 +751,8 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
       Sorry for not updating the version for a long time. there has been a lot of fixes and style changes to this, sorry about that!
     </p>
     <ul class="welcome-list">
+      <li><i class="fas fa-check" aria-hidden="true"></i><span>New layers and buttons: Sound Crystals above Eternity, plus Buy Max All Layers and Buy Max All Prestige Layers.</span></li>
+      <li><i class="fas fa-check" aria-hidden="true"></i><span>The Automator learns <code>buymaxautoall &lt;N&gt;</code> — N loops that max everything, then bounce Volume into Speakers and Hz back into Volume.</span></li>
       <li><i class="fas fa-check" aria-hidden="true"></i><span>A full visual overhaul — cleaner cards, calmer layout, and themes that stay readable.</span></li>
       <li><i class="fas fa-check" aria-hidden="true"></i><span>The Automator keeps your script while it runs, and Buy Max no longer freezes.</span></li>
       <li><i class="fas fa-check" aria-hidden="true"></i><span>Works on phones now — the sidebar turns into a scrollable tab bar.</span></li>
@@ -761,7 +763,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
         Let's go <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="welcome-foot">v0.4.5a · you can reopen this from Settings</p>
+    <p class="welcome-foot">v0.4.51a · you can reopen this from Settings</p>
   </div>
 </div>
 
@@ -770,7 +772,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
 const D = (x) => new Decimal(x);
 const ZERO = D(0);
 const ONE = D(1);
-const VERSION = '0.4.5a';
+const VERSION = '0.4.51a';
 const $ = (id) => document.getElementById(id);
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
@@ -929,7 +931,14 @@ const MACHINES = [
 
 const CHANGELOG = [
   {
-    v:VERSION, title:'Bulk In Layers Update', latest:true, items:[
+    v:VERSION, title:'LOOPS', latest:true, items:[
+      'NEW HzScript command: <code>buymaxautoall &lt;N&gt;</code> — one loop maxes everything out, pushes Volume into Speakers, then refills Volume from Hz when it is empty or Speakers are out of reach',
+      'It repeats that cycle N times, one loop per automator tick, so production refills between prestiges',
+      'The loop stays quiet — no toast spam while it runs'
+    ]
+  },
+  {
+    v:'0.4.5a', title:'Bulk In Layers Update', items:[
       'NEW: Sound Crystals — a prestige layer at 10^10^3 (1e1000) Eternity with 15 upgrades that boost every layer',
       'Buy Max All Layers — maxes Hz, Volume and Speaker upgrades in one click',
       'Buy Max All Prestige Layers — maxes Infinity, Eternity and Crystal upgrades in one click',
@@ -1421,6 +1430,42 @@ function uiBuyMaxAllLayers() {
   if (activeTab !== 'automator') render(true);
 }
 
+// One pass of buymaxautoall: max everything out, push Volume into Speakers,
+// then refill Volume from Hz whenever the Speaker prestige emptied it.
+function autoBulkIteration() {
+  const out = {spk: ZERO, vol: ZERO};
+  quietToasts++;
+  try {
+    buyMaxAllGroup(PRESTIGE_LAYERS);
+    // Max what feeds the prestiges, but leave the Hz bank alone here — Hz is the
+    // currency the Volume prestige converts, so spending it first would starve it.
+    buyMaxAllGroup(['volume', 'speaker']);
+
+    const sg = calcSpkGain();
+    const spkDone = sg.gte(1);
+    if (spkDone) {
+      out.spk = sg;
+      prestigeSpeaker();
+    }
+
+    // Refill Volume from Hz when the Speaker prestige emptied it — and also when
+    // Speakers were out of reach, so the loop can never stall on a leftover amount.
+    if (G.volume.eq(0) || !spkDone) {
+      const vg = calcVolGain();
+      if (vg.gte(1)) {
+        out.vol = vg;
+        prestigeVolume();
+      }
+    }
+
+    // Then max everything out with whatever is left.
+    buyMaxAllGroup(BASE_LAYERS);
+  } finally {
+    quietToasts--;
+  }
+  return out;
+}
+
 function uiBuyMaxAllPrestige() {
   const res = buyMaxAllGroup(PRESTIGE_LAYERS);
   if (res.levels.gt(0)) {
@@ -1598,7 +1643,9 @@ function acceptEternity() {
 
 // ===== TOAST =====
 let toastTimer = null;
+let quietToasts = 0;
 function toast(msg, type = 'info') {
+  if (quietToasts > 0) return;
   if (type === 'achievement') type = 'success';
   const t = $('toast');
   if (!t) return;
@@ -1685,6 +1732,7 @@ function parseAutoLine(line) {
   if (cmd === 'buy' && tokens.length >= 3) return {type:'buy', layer:tokens[1], id:parseInt(tokens[2])};
   if (cmd === 'buymax' && tokens.length >= 3) return {type:'buymax', layer:tokens[1], id:parseInt(tokens[2])};
   if (cmd === 'buymaxall') return {type:'buymaxall', layer:tokens[1] || ''};
+  if (cmd === 'buymaxautoall') return {type:'buymaxautoall', count:parseInt(tokens[1]) || 1};
   if (cmd === 'prestige' && tokens.length >= 2) return {type:'prestige', layer:tokens[1]};
   if (cmd === 'infinity') return {type:'prestige', layer:'infinity'};
   if (cmd === 'eternity') return {type:'prestige', layer:'eternity'};
@@ -1781,6 +1829,25 @@ function execCommand(parsed) {
     autoLog(`BuyMaxAll ${type}: +${fmt(res.levels)} levels for ${fmt(res.spent)}`, 'success');
     return true;
   }
+
+  if (parsed.type === 'buymaxautoall') {
+    const n = Math.max(1, Math.min(parsed.count || 1, 1000000));
+    if (!bulkAutoState) {
+      bulkAutoState = {total:n, done:0, spk:ZERO, vol:ZERO};
+      autoLog(`BuyMaxAutoAll: ${n} loop${n === 1 ? '' : 's'} — max all → Volume→Speaker → Hz→Volume`, 'info');
+    }
+    const r = autoBulkIteration();
+    bulkAutoState.done++;
+    bulkAutoState.spk = bulkAutoState.spk.plus(r.spk);
+    bulkAutoState.vol = bulkAutoState.vol.plus(r.vol);
+    if ((r.spk.gt(0) || r.vol.gt(0)) && (bulkAutoState.total <= 25 || bulkAutoState.done === bulkAutoState.total)) {
+      autoLog(`BuyMaxAutoAll ${bulkAutoState.done}/${bulkAutoState.total}: +${fmt(r.spk)} Speakers, +${fmt(r.vol)} Volume`, 'success');
+    }
+    if (bulkAutoState.done < bulkAutoState.total) return false; // re-run this line next tick
+    autoLog(`BuyMaxAutoAll finished ${bulkAutoState.done} loop${bulkAutoState.done === 1 ? '' : 's'}: +${fmt(bulkAutoState.spk)} Speakers, +${fmt(bulkAutoState.vol)} Volume`, 'success');
+    bulkAutoState = null;
+    return true;
+  }
   if (parsed.type === 'prestige') {
     if (parsed.layer === 'volume' || parsed.layer === 'vol') prestigeVolume();
     else if (parsed.layer === 'speaker' || parsed.layer === 'spk' || parsed.layer === 'speakers') prestigeSpeaker();
@@ -1820,6 +1887,7 @@ function execCommand(parsed) {
 let autoLines = [];
 let autoPC = 0;
 let autoWaitUntil = 0;
+let bulkAutoState = null;
 
 function startAutomator() {
   const editor = $('auto-editor');
@@ -1827,6 +1895,7 @@ function startAutomator() {
   autoLines = (G.automatorCode || '').split('\n');
   autoPC = 0;
   autoWaitUntil = 0;
+  bulkAutoState = null;
   automatorRunning = true;
   autoConsole = [];
   autoLog('Automator started', 'success');
@@ -1835,6 +1904,7 @@ function startAutomator() {
 
 function stopAutomator() {
   automatorRunning = false;
+  bulkAutoState = null;
   autoLog('Automator stopped', 'warn');
   updateAutomator();
 }
@@ -2272,6 +2342,7 @@ function tabAutomator() {
           <p><code>buymax &lt;layer&gt; &lt;id&gt;</code> — buy as many as you can afford</p>
           <p><code>buymaxall &lt;layer&gt;</code> — buy max on every upgrade in a layer</p>
           <p><code>buymaxall base</code> / <code>prestige</code> / <code>all</code> — max whole layer groups</p>
+          <p><code>buymaxautoall &lt;N&gt;</code> — N loops of: max everything out, Volume→Speaker, then Hz→Volume when Volume is empty (or Speakers are out of reach)</p>
           <p><code>prestige &lt;layer&gt;</code> — prestige (volume / speaker / infinity / eternity)</p>
           <p><code>infinity</code> / <code>eternity</code> — quick prestige</p>
           <p><code>bulkinf</code> / <code>bulket</code> — bulk prestige</p>
