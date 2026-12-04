@@ -430,10 +430,10 @@ details.doc[open]>summary::after{transform:rotate(180deg)}
   font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
 }
 .version-card.latest .version-tag{color:var(--ok);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.13)}
-.changelog-note{
-  margin-top:-4px;padding:14px 18px;border-radius:var(--radius);
+.update-note{
+  margin-top:2px;padding:14px 18px;border-radius:var(--radius);
   border:1px solid var(--border);border-left:3px solid var(--accent);
-  background:var(--surface);color:var(--text);
+  background:var(--surface-2);color:var(--text);text-align:center;
   font-size:.95rem;font-weight:600;line-height:1.6;
 }
 .changelog-list{display:flex;flex-direction:column;gap:6px;font-size:.85rem;line-height:1.5;color:var(--dim)}
@@ -2436,7 +2436,6 @@ function tabSettings() {
 
 function tabChangelog() {
   return `${pageHead('list', 'Changelog', 'Everything that changed, newest first.')}
-  <p class="changelog-note">And now, after 5 months, It is finally being updated again.</p>
   ${CHANGELOG.map(c => `<section class="card version-card ${c.latest ? 'latest' : ''}">
     <div class="version-top">
       <span class="version-tag">${c.latest ? 'latest' : 'v' + c.v}</span>
@@ -2455,6 +2454,7 @@ function tabAbout() {
       <p>Then it changed to a blue theme with tabs until <strong>v0.3.2a</strong>.</p>
       <p>Then it was entirely <strong>CHANGED</strong> and had a new look.</p>
       <p>And now… it's the game you're playing. It's been quite a journey — and the long gap since the last update was mostly spent on all of the fixes and styling you see now.</p>
+      <p class="update-note">And now, after 5 months, It is finally being updated again.</p>
       <p style="text-align:center;font-style:italic">This wouldn't be possible without you guys.</p>
     </div>
     <p class="signature rainbow-text">Sincerely, Rubix.</p>
