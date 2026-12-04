@@ -221,6 +221,10 @@ body.theme-white .layer-hz{--c:var(--text);--on-c:#fff}
   display:flex;align-items:center;gap:8px;margin-top:2px;
   font-size:.76rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);
 }
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:2px}
+.section-head .section-title{margin:0}
+.btn-max-all:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn-max-all:hover:not(:disabled){background:var(--accent);border-color:transparent;color:var(--on-accent)}
 
 /* hero stat */
 .hero{
@@ -887,7 +891,8 @@ const CHANGELOG = [
       'First-time welcome window (this one!) and a changelog you can revisit',
       'Theme engine rewritten: every theme now has readable text, modals and toasts',
       'The Automator no longer loses your script or cursor while it runs',
-      'Buy Max is instant instead of freezing on high levels',
+      'Buy Max is instant and unlimited — it also works past 1e308',
+      'Buy Max All button on every layer, and a buymaxall HzScript command',
       'Mobile layout — the sidebar becomes a scrollable tab bar',
       'Saves are safer: autosave when you hide/close the tab, and better validation',
       'Upgrade cards show level and cost at a glance, with "prestige ready" dots'
@@ -1160,24 +1165,108 @@ function totalUpCost(u, lv, k) {
   return first.times(m.pow(k).minus(1)).div(m.minus(1));
 }
 
+// Largest k with totalUpCost(u, lv, k) <= budget. No upper range limit:
+// levels can go as high as the currency allows, including past 1e308.
+function maxAffordableLevels(u, lv, budget) {
+  budget = D(budget);
+  const m = D(u.mult);
+  if (m.lte(1)) return ZERO;
+
+  const first = D(u.base).times(Decimal.pow(u.mult, lv));
+  if (budget.lt(first)) return ZERO;
+
+  // first * (m^k - 1) / (m - 1) <= budget
+  //   =>  k = floor( log_m( budget * (m - 1) / first + 1 ) )
+  const lm = Math.log10(u.mult);
+  const target = budget.times(m.minus(1)).div(first).plus(1);
+  let k = target.log10().div(lm).floor();
+  if (k.isNan() || !k.isFinite() || k.lt(0)) return ZERO;
+
+  // The closed form can be off by a level because of rounding; fix it up so we
+  // never overspend and never leave an affordable level behind.
+  let guard = 0;
+  while (k.gt(0) && totalUpCost(u, lv, k).gt(budget) && guard++ < 32) k = k.minus(1);
+  guard = 0;
+  while (totalUpCost(u, lv, k.plus(1)).lte(budget) && guard++ < 32) k = k.plus(1);
+  return k.max(0).floor();
+}
+
 function buyMaxUp(type, id) {
   const u = UPGRADES[type].find(x => x.id === id);
   if (!u) return;
   const cur = getCurrency(type);
   const lv = getUpLevel(type, id);
-  if (cur.lt(D(u.base).times(Decimal.pow(u.mult, lv)))) return;
+  const k = maxAffordableLevels(u, lv, cur);
+  if (k.lt(1)) return;
 
-  // Find the largest affordable amount with a binary search (instant, no freezing).
-  let lo = 0, hi = 1;
-  while (hi < 1e6 && totalUpCost(u, lv, hi).lte(cur)) hi *= 2;
-  hi = Math.min(hi, 1e6);
-  while (lo + 1 < hi) {
-    const mid = Math.floor((lo + hi) / 2);
-    if (totalUpCost(u, lv, mid).lte(cur)) lo = mid; else hi = mid;
+  let cost = totalUpCost(u, lv, k);
+  if (cost.gt(cur)) cost = cur; // rounding guard at absurd scales
+  setCurrency(type, cur.minus(cost).max(0));
+  setUpLevel(type, id, lv.plus(k));
+}
+
+// Buy max on every upgrade of a layer at once. Each round every upgrade gets an
+// equal share of the currency, then a final sweep spends whatever is left so no
+// upgrade is left sitting affordable.
+function buyMaxAll(type) {
+  const list = UPGRADES[type];
+  let levels = ZERO;
+  let spent = ZERO;
+  if (!list) return {levels, spent};
+
+  const cheapestAffordable = () => {
+    const pool = getCurrency(type);
+    let best = null;
+    list.forEach(u => {
+      const c = getUpCost(type, u.id);
+      if (pool.gte(c) && (!best || c.lt(best.cost))) best = {u, cost: c};
+    });
+    return best;
+  };
+
+  let rounds = 0;
+  while (rounds++ < 24 && cheapestAffordable()) {
+    const pool = getCurrency(type);
+    const share = pool.div(list.length);
+    let spentThisRound = ZERO;
+
+    list.forEach(u => {
+      const lv = getUpLevel(type, u.id);
+      const k = maxAffordableLevels(u, lv, share);
+      if (k.lt(1)) return;
+
+      let cost = totalUpCost(u, lv, k);
+      if (cost.gt(share)) cost = share;
+
+      setCurrency(type, getCurrency(type).minus(cost).max(0));
+      setUpLevel(type, u.id, lv.plus(k));
+      levels = levels.plus(k);
+      spentThisRound = spentThisRound.plus(cost);
+    });
+
+    spent = spent.plus(spentThisRound);
+    if (spentThisRound.lte(0)) break;
   }
-  if (lo < 1) return;
-  setCurrency(type, cur.minus(totalUpCost(u, lv, lo)));
-  setUpLevel(type, id, lv.plus(lo));
+
+  // Final sweep: never leave currency behind that can still buy a level.
+  let sweep = 0;
+  let pick;
+  while (sweep++ < 64 && (pick = cheapestAffordable())) {
+    const lv = getUpLevel(type, pick.u.id);
+    const pool = getCurrency(type);
+    const k = maxAffordableLevels(pick.u, lv, pool);
+    if (k.lt(1)) break;
+
+    let cost = totalUpCost(pick.u, lv, k);
+    if (cost.gt(pool)) cost = pool;
+
+    setCurrency(type, pool.minus(cost).max(0));
+    setUpLevel(type, pick.u.id, lv.plus(k));
+    levels = levels.plus(k);
+    spent = spent.plus(cost);
+  }
+
+  return {levels, spent};
 }
 
 // UI wrappers: buy, then redraw immediately so clicks feel instant.
@@ -1187,6 +1276,15 @@ function uiBuy(type, id) {
 }
 function uiBuyMax(type, id) {
   buyMaxUp(type, id);
+  if (activeTab !== 'automator') render(true);
+}
+function uiBuyMaxAll(type) {
+  const res = buyMaxAll(type);
+  if (res.levels.gt(0)) {
+    toast(`Maxed all upgrades: +${fmt(res.levels)} levels for ${fmt(res.spent)}`, 'success');
+  } else {
+    toast('Nothing is affordable yet', 'error');
+  }
   if (activeTab !== 'automator') render(true);
 }
 
@@ -1426,6 +1524,7 @@ function parseAutoLine(line) {
 
   if (cmd === 'buy' && tokens.length >= 3) return {type:'buy', layer:tokens[1], id:parseInt(tokens[2])};
   if (cmd === 'buymax' && tokens.length >= 3) return {type:'buymax', layer:tokens[1], id:parseInt(tokens[2])};
+  if (cmd === 'buymaxall') return {type:'buymaxall', layer:tokens[1] || ''};
   if (cmd === 'prestige' && tokens.length >= 2) return {type:'prestige', layer:tokens[1]};
   if (cmd === 'infinity') return {type:'prestige', layer:'infinity'};
   if (cmd === 'eternity') return {type:'prestige', layer:'eternity'};
@@ -1459,6 +1558,17 @@ function parseAutoLine(line) {
   return {type:'unknown', line:line};
 }
 
+// HzScript layer aliases -> internal upgrade table names.
+function autoLayerType(name) {
+  name = String(name || '').toLowerCase();
+  if (name === 'hz') return 'hz';
+  if (name === 'volume' || name === 'vol') return 'volume';
+  if (name === 'speaker' || name === 'speakers' || name === 'spk') return 'speaker';
+  if (name === 'infinity' || name === 'inf') return 'infinity';
+  if (name === 'eternity' || name === 'et') return 'eternity';
+  return null;
+}
+
 function getResource(name) {
   name = name.toLowerCase();
   if (name === 'hz') return G.hz;
@@ -1487,6 +1597,16 @@ function execCommand(parsed) {
   if (parsed.type === 'unknown') { autoLog(`Unknown: ${parsed.line}`, 'error'); return true; }
   if (parsed.type === 'buy') { buyUp(parsed.layer, parsed.id); autoLog(`Bought ${parsed.layer} #${parsed.id}`, 'success'); return true; }
   if (parsed.type === 'buymax') { buyMaxUp(parsed.layer, parsed.id); autoLog(`BuyMax ${parsed.layer} #${parsed.id}`, 'success'); return true; }
+  if (parsed.type === 'buymaxall') {
+    const type = autoLayerType(parsed.layer);
+    if (!type) {
+      autoLog(`buymaxall: unknown layer "${parsed.layer}" (use hz / volume / speaker / infinity / eternity)`, 'error');
+      return true;
+    }
+    const res = buyMaxAll(type);
+    autoLog(`BuyMaxAll ${type}: +${fmt(res.levels)} levels for ${fmt(res.spent)}`, 'success');
+    return true;
+  }
   if (parsed.type === 'prestige') {
     if (parsed.layer === 'volume' || parsed.layer === 'vol') prestigeVolume();
     else if (parsed.layer === 'speaker' || parsed.layer === 'spk' || parsed.layer === 'speakers') prestigeSpeaker();
@@ -1720,6 +1840,17 @@ function prestigeCard(layer, icon, title, desc, enabled, action, label, extra = 
   </section>`;
 }
 
+function upgradeSection(type, currency) {
+  const affordable = UPGRADES[type].some(u => currency.gte(getUpCost(type, u.id)));
+  return `<div class="section-head">
+    <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
+    <button type="button" class="btn btn-max-all" onclick="uiBuyMaxAll('${type}')" ${affordable ? '' : 'disabled'}>
+      <i class="fas fa-angle-double-up" aria-hidden="true"></i> Buy Max All
+    </button>
+  </div>
+  ${renderUpgradeGrid(type, currency)}`;
+}
+
 function renderUpgradeGrid(type, currency) {
   return `<div class="card-grid">${UPGRADES[type].map(u => {
     const lv = getUpLevel(type, u.id);
@@ -1787,8 +1918,7 @@ function tabHz() {
     <p class="hero-sub"><i class="fas fa-chart-line" aria-hidden="true"></i> <b>${fmt(hps)}</b> Hz/s</p>
     ${goalHtml()}
   </section>
-  <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
-  ${renderUpgradeGrid('hz', G.hz)}
+  ${upgradeSection('hz', G.hz)}
   ${prestigeCard('purple', 'volume-up', 'Volume Prestige',
     `Trade all Hz and Hz upgrades for <b>${fmt(g)}</b> Volume.`,
     canVol, 'prestigeVolume()', 'Prestige')}`;
@@ -1805,8 +1935,7 @@ function tabVolume() {
     <p class="hero-sub">Hz boost <b>${fmt(vb)}×</b></p>
     ${volNerf().lt(1) ? `<p class="warn"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Nerf active — production at ${fmt(volNerf().times(100))}%</p>` : ''}
   </section>
-  <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
-  ${renderUpgradeGrid('volume', G.volume)}
+  ${upgradeSection('volume', G.volume)}
   ${prestigeCard('teal', 'broadcast-tower', 'Speaker Prestige',
     `Trade all Volume and its upgrades for <b>${fmt(g)}</b> Speakers.`,
     canSpk, 'prestigeSpeaker()', 'Prestige')}`;
@@ -1824,8 +1953,7 @@ function tabSpeakers() {
     <p class="hero-sub">Boost <b>${fmt(sb)}×</b></p>
     ${spkNerf().lt(1) ? `<p class="warn"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Nerf active — gain at ${fmt(spkNerf().times(100))}%</p>` : ''}
   </section>
-  <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
-  ${renderUpgradeGrid('speaker', G.speakers)}
+  ${upgradeSection('speaker', G.speakers)}
   ${G.infinityUnlocked ? `<section class="card prestige layer-pink">
     <div class="prestige-body">
       <h2><i class="fas fa-infinity" aria-hidden="true"></i> Infinity Prestige</h2>
@@ -1848,8 +1976,7 @@ function tabInfinity() {
     <p class="hero-value">${fmt(G.infinity)}</p>
     <p class="hero-sub">Boost <b>${fmt(ib)}×</b></p>
   </section>
-  <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
-  ${renderUpgradeGrid('infinity', G.infinity)}
+  ${upgradeSection('infinity', G.infinity)}
   ${G.eternityUnlocked ? `<section class="card prestige layer-green">
     <div class="prestige-body">
       <h2><i class="fas fa-hourglass-half" aria-hidden="true"></i> Eternity Prestige</h2>
@@ -1869,8 +1996,7 @@ function tabEternity() {
     <p class="hero-value">${fmt(G.eternity)}</p>
     <p class="hero-sub">Everything <b>${fmt(eternityBoost())}×</b></p>
   </section>
-  <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
-  ${renderUpgradeGrid('eternity', G.eternity)}`;
+  ${upgradeSection('eternity', G.eternity)}`;
 }
 
 function tabMachines() {
@@ -1924,6 +2050,7 @@ function tabAutomator() {
         <div class="doc-list">
           <p><code>buy &lt;layer&gt; &lt;id&gt;</code> — buy one upgrade</p>
           <p><code>buymax &lt;layer&gt; &lt;id&gt;</code> — buy as many as you can afford</p>
+          <p><code>buymaxall &lt;layer&gt;</code> — buy max on every upgrade in a layer</p>
           <p><code>prestige &lt;layer&gt;</code> — prestige (volume / speaker / infinity / eternity)</p>
           <p><code>infinity</code> / <code>eternity</code> — quick prestige</p>
           <p><code>bulkinf</code> / <code>bulket</code> — bulk prestige</p>
