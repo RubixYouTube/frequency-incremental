@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05060a">
-<title>Hertz Incremental — v0.4.51a</title>
+<title>Hertz Incremental — v0.4.52a</title>
 <script src="pdecimal.js"></script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
@@ -430,6 +430,29 @@ details.doc[open]>summary::after{transform:rotate(180deg)}
   font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
 }
 .version-card.latest .version-tag{color:var(--ok);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.13)}
+/* crystal boosters */
+.booster-card{padding:16px 18px}
+.booster-badge{
+  padding:5px 12px;border-radius:999px;font-weight:800;font-size:.85rem;
+  border:1px solid var(--accent);color:var(--accent);
+}
+.booster-label{margin-top:6px;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.booster-name{margin:2px 0 4px;font-size:clamp(1.35rem,3.6vw,1.9rem);font-weight:800;line-height:1.2;word-break:break-word}
+.booster-meta{font-size:.86rem;color:var(--dim)}
+.booster-chain{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.booster-chip{
+  padding:4px 10px;border-radius:999px;border:1px solid var(--border);
+  background:var(--surface-2);color:var(--dim);font-size:.76rem;font-weight:600;
+  max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.booster-chip.on{border-color:var(--accent);color:var(--text)}
+.booster-chip.next{border-style:dashed;border-color:var(--accent);color:var(--accent)}
+.booster-buy{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding-top:10px;border-top:1px solid var(--border);
+}
+.booster-next{font-size:.86rem;color:var(--dim)}
+.booster-hint{margin-top:10px;font-size:.76rem;color:var(--dim);opacity:.85}
 .update-note{
   margin-top:2px;padding:14px 18px;border-radius:var(--radius);
   border:1px solid var(--border);border-left:3px solid var(--accent);
@@ -655,7 +678,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
     </div>
     <nav class="tabs" id="sidebar-tabs" aria-label="Game sections"></nav>
     <div class="sidebar-foot">
-      <span class="version-chip" id="version-chip">v0.4.51a</span>
+      <span class="version-chip" id="version-chip">v0.4.52a</span>
       <span class="save-note" id="save-note">Autosave on</span>
     </div>
   </aside>
@@ -763,7 +786,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
         Let's go <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="welcome-foot">v0.4.51a · you can reopen this from Settings</p>
+    <p class="welcome-foot">v0.4.52a · you can reopen this from Settings</p>
   </div>
 </div>
 
@@ -772,7 +795,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
 const D = (x) => new Decimal(x);
 const ZERO = D(0);
 const ONE = D(1);
-const VERSION = '0.4.51a';
+const VERSION = '0.4.52a';
 const $ = (id) => document.getElementById(id);
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
@@ -931,7 +954,16 @@ const MACHINES = [
 
 const CHANGELOG = [
   {
-    v:VERSION, title:'LOOPS', latest:true, items:[
+    v:VERSION, title:'Crystal Boosters', latest:true, items:[
+      'NEW sub-prestige inside Sound Crystals: <b>Crystal Boosters</b>, bought with crystals',
+      'Alpha → Beta → … → Omega, then Omega-Alpha, BiOmega-Alpha … KilliOmega-Omega',
+      'After that the nests deepen: Alpha2-…, Beta2-… on up to KilliOmega1000-…, then the powers fold into Alpha^2, and KilliOmega1000^1000 collapses into Alpha^2^2',
+      'Every Booster boosts every layer — and every Booster above it boosts it again',
+      'Buy / Buy Max on the Crystals tab, with a live chain preview'
+    ]
+  },
+  {
+    v:'0.4.51a', title:'LOOPS', items:[
       'NEW HzScript command: <code>buymaxautoall &lt;N&gt;</code> — one loop maxes everything out, pushes Volume into Speakers, then refills Volume from Hz when it is empty or Speakers are out of reach',
       'It repeats that cycle N times, one loop per automator tick, so production refills between prestiges',
       'The loop stays quiet — no toast spam while it runs'
@@ -987,7 +1019,7 @@ function makeDefaultState() {
     volumeUnlocked: false, speakersUnlocked: false,
     infinityUnlocked: false, eternityUnlocked: false, crystalsUnlocked: false,
     infinityReq: D("1e308"), infinityTimes: ZERO,
-    eternityReq: D("1e308"), eternityTimes: ZERO, crystalTimes: ZERO,
+    eternityReq: D("1e308"), eternityTimes: ZERO, crystalTimes: ZERO, boosters: ZERO,
     machinesUnlocked: false, automatorUnlocked: false,
     infinityDialogShown: false, eternityDialogShown: false,
     achievements: {}, theme: 'black',
@@ -1233,7 +1265,7 @@ function crystalBoost() {
   let b = G.crystals.plus(1).pow(0.5);
   if (cl(6).gt(0)) b = b.times(Decimal.pow(10, cl(6)));
   if (cl(15).gt(0)) b = b.times(Decimal.pow("1e25", cl(15)));
-  return b;
+  return b.times(boosterBoost());
 }
 
 function calcCrystalGain() {
@@ -1242,6 +1274,154 @@ function calcCrystalGain() {
   let b = G.eternity.log10().div(1000).floor();
   if (cl(9).gt(0)) b = b.times(Decimal.pow(2, cl(9)));
   return b.floor().max(1);
+}
+
+// ===== CRYSTAL BOOSTERS (the sub-prestige inside Sound Crystals) =====
+// Every Booster boosts every layer — and every Booster above it boosts it again,
+// so a chain of B boosters applies 2 * 3 * ... * (B + 1) boosts in total.
+const GREEK = ['Alpha','Beta','Gamma','Delta','Epsilon','Zeta','Eta','Theta','Iota','Kappa',
+  'Lambda','Mu','Nu','Xi','Omicron','Pi','Rho','Sigma','Tau','Upsilon','Phi','Chi','Psi','Omega'];
+const GREEK_CYCLE = GREEK.length;              // 24 letters per cycle
+const BOOSTER_BLOCKS = 1001;                   // bare greek, then Omega- .. KilliOmega-
+const ORDER1 = GREEK_CYCLE * BOOSTER_BLOCKS;   // 24,024 boosters in the first nest
+const BOOSTER_MAX_ORDER = 1000;                // nests run up to KilliOmega1000
+const BOOSTER_NAME_DEPTH = 5;                  // deepest chain we spell out
+const BOOSTER_BASE = 10;                       // first booster costs 10 crystals
+const BOOSTER_MULT = 1.75;                     // each one costs 1.75x the last
+const BOOSTER_POWER = 1.15;                    // and each adds 1.15x to the chain
+const BOOSTER_UP = {base: BOOSTER_BASE, mult: BOOSTER_MULT};
+
+const GREEK_UNITS = ['','hen','bi','tri','tetra','penta','hexa','hepta','octa','ennea'];
+const GREEK_TENS = ['','deca','eicosa','triaconta','tessaraconta','pentaconta','hexaconta','hebdoconta','ogdoconta','ennenaconta'];
+const GREEK_HUNDS = ['','hecto','dihecto','trihecto','tetrahecto','pentahecto','hexahecto','heptahecto','octahecto','enneahecto'];
+
+function greekNumeral(n) {
+  n = Math.floor(n);
+  if (n <= 1) return '';
+  if (n >= 1000) {
+    const hi = Math.floor(n / 1000), lo = n % 1000;
+    if (hi <= 1) return 'killi' + (lo ? greekNumeral(lo) : '');
+    return 'killi' + greekNumeral(hi) + (lo ? greekNumeral(lo) : '');
+  }
+  const h = Math.floor(n / 100), t = Math.floor((n % 100) / 10), u = n % 10;
+  return GREEK_HUNDS[h] + GREEK_TENS[t] + GREEK_UNITS[u];
+}
+// 1 -> "Omega-", 2 -> "BiOmega-", 3 -> "TriOmega-", ... 1000 -> "KilliOmega-"
+function capWord(w) {
+  return w ? w.charAt(0).toUpperCase() + w.slice(1) : '';
+}
+function cyclePrefix(block) {
+  if (block <= 0) return '';
+  return capWord(greekNumeral(block)) + 'Omega-';
+}
+// Superscript towers: every 1000 nests add one power, 1001 collapses to ^2^2.
+function powLabel(p) {
+  if (p <= BOOSTER_MAX_ORDER) return '^' + p;
+  return '^' + (((p - 2) % (BOOSTER_MAX_ORDER - 1)) + 2) + powLabel(Math.floor((p - 2) / (BOOSTER_MAX_ORDER - 1)) + 1);
+}
+// How many names come before a nest starts: nest k nests the entire space below it.
+function boosterOrderStart(order) {
+  if (order <= 1) return ZERO;
+  return D(ORDER1).times(Decimal.pow(ORDER1 + 1, order - 2));
+}
+function boosterOrderOf(idx) {
+  if (idx.lt(ORDER1)) return 1;
+  let k = Math.max(2, idx.div(ORDER1).log10().div(Math.log10(ORDER1 + 1)).floor().toNumber() + 2);
+  let guard = 0;
+  while (k > 2 && boosterOrderStart(k).gt(idx) && guard++ < 8) k--;
+  guard = 0;
+  while (boosterOrderStart(k + 1).lte(idx) && guard++ < 8) k++;
+  return Math.min(k, 1e9);
+}
+function boosterNameAt(idx, order, depth) {
+  if (order === 1) {
+    // Decimal keeps ~12 digits, so a level can come back as 239.99 — floor it.
+    const i = Math.max(0, Math.floor(idx.toNumber()));
+    return cyclePrefix(Math.floor(i / GREEK_CYCLE)) + GREEK[i % GREEK_CYCLE];
+  }
+  const span = boosterOrderStart(order);
+  const j = idx.minus(span);
+  const perCycle = span.times(GREEK_CYCLE);
+  const block = j.div(perCycle).floor();
+  const within = j.minus(block.times(perCycle));
+  const letter = within.div(span).floor();
+  const sub = within.minus(letter.times(span));
+
+  const tag = order <= BOOSTER_MAX_ORDER ? String(order) : '';
+  const pow = order > BOOSTER_MAX_ORDER ? powLabel(Math.ceil(order / BOOSTER_MAX_ORDER)) : '';
+  const cyc = Math.max(0, Math.floor(block.toNumber()));
+  const letterIdx = Math.min(GREEK_CYCLE - 1, Math.max(0, Math.floor(letter.toNumber())));
+  const letterName = GREEK[letterIdx];
+  // An "Omega" head folds into its cycle: KilliOmega- + Omega + 1000 -> KilliOmega1000.
+  const head = cyc <= 0
+    ? letterName + tag + pow
+    : (letterIdx === GREEK_CYCLE - 1
+      ? cyclePrefix(cyc).replace(/-$/, '') + tag + pow
+      : cyclePrefix(cyc) + letterName + tag + pow);
+
+  if (depth >= BOOSTER_NAME_DEPTH) return head + '-…';
+  return head + '-' + boosterNameAt(sub, boosterOrderOf(sub), depth + 1);
+}
+function boosterName(index) {
+  const idx = (index instanceof Decimal) ? index : D(index);
+  if (idx.lt(0)) return boosterNameAt(ZERO, 1, 0);
+  return boosterNameAt(idx, boosterOrderOf(idx), 0);
+}
+
+let boosterBoostCache = {key: null, value: ONE};
+let boosterNameCache = {key: null, value: 'Alpha'};
+
+// Each booster boosts everything, and everything above it boosts it too:
+// total = POWER^(B + (B-1) + ... + 1) = POWER^(B(B+1)/2).
+function boosterBoost() {
+  if (!G.crystalsUnlocked || G.boosters.lte(0)) return ONE;
+  const key = G.boosters.toString();
+  if (boosterBoostCache.key === key) return boosterBoostCache.value;
+  const steps = G.boosters.times(G.boosters.plus(1)).div(2);
+  const value = Decimal.pow(BOOSTER_POWER, steps);
+  boosterBoostCache = {key, value};
+  return value;
+}
+function boosterCurrentName() {
+  if (G.boosters.lte(0)) return '— none —';
+  const key = G.boosters.toString();
+  if (boosterNameCache.key === key) return boosterNameCache.value;
+  const value = boosterName(G.boosters.minus(1));
+  boosterNameCache = {key, value};
+  return value;
+}
+function boosterNextName() {
+  return boosterName(G.boosters);
+}
+function boosterCost() {
+  return totalUpCost(BOOSTER_UP, G.boosters, ONE);
+}
+function buyBoosters(k) {
+  k = D(k);
+  if (k.lt(1)) return ZERO;
+  const cost = totalUpCost(BOOSTER_UP, G.boosters, k);
+  if (G.crystals.lt(cost)) {
+    const afford = maxAffordableLevels(BOOSTER_UP, G.boosters, G.crystals);
+    if (afford.lt(1)) return ZERO;
+    k = afford;
+    return buyBoosters(k);
+  }
+  G.crystals = G.crystals.minus(cost);
+  G.boosters = G.boosters.plus(k);
+  return k;
+}
+function buyMaxBoosters() {
+  const max = maxAffordableLevels(BOOSTER_UP, G.boosters, G.crystals);
+  if (max.lt(1)) return ZERO;
+  return buyBoosters(max);
+}
+function uiBuyBooster(max) {
+  if (!G.crystalsUnlocked) return;
+  const before = G.boosters;
+  const bought = max ? buyMaxBoosters() : buyBoosters(ONE);
+  if (bought.lt(1)) { toast('Not enough Sound Crystals', 'error'); }
+  else { toast(`${max ? 'Booster' : 'Booster'} ${boosterName(before)} bought`, 'success'); }
+  if (activeTab !== 'automator') render(true);
 }
 
 // ===== BUY UPGRADES =====
@@ -2278,6 +2458,44 @@ function crystalCard() {
   </section>`;
 }
 
+function boosterCard() {
+  const owned = G.boosters;
+  const cost = boosterCost();
+  const affordable = G.crystals.gte(cost);
+  const boost = boosterBoost();
+
+  // A little window around where the player is: the last two elements, the
+  // current one, and the next three.
+  const chips = [];
+  const start = Math.max(0, owned.toNumber() - 2);
+  const end = owned.toNumber() + 3;
+  for (let i = start; i < end && i < 6000; i++) {
+    const isOwned = i < owned.toNumber();
+    const isNext = i === owned.toNumber();
+    const label = boosterName(i);
+    chips.push(`<span class="booster-chip${isOwned ? ' on' : ''}${isNext ? ' next' : ''}" title="${esc(label)}">${esc(label)}</span>`);
+  }
+
+  return `<section class="card booster-card">
+    <div class="section-head">
+      <h2 class="section-title"><i class="fas fa-layer-group" aria-hidden="true"></i> Crystal Boosters</h2>
+      <span class="booster-badge">×${fmt(boost)}</span>
+    </div>
+    <p class="booster-label">Current element</p>
+    <p class="booster-name grad-crystal">${esc(boosterCurrentName())}</p>
+    <p class="booster-meta">${fmt(owned)} Booster${owned.eq(1) ? '' : 's'} · every layer <b>×${fmt(boost)}</b></p>
+    <div class="booster-chain">${chips.join('')}</div>
+    <div class="booster-buy">
+      <span class="booster-next">Next: <b>${esc(boosterNextName())}</b> · <b>${fmt(cost)}</b> crystals</span>
+      <span class="upg-btns">
+        <button type="button" class="btn btn-buy" onclick="uiBuyBooster(false)" ${affordable ? '' : 'disabled'}>Buy</button>
+        <button type="button" class="btn btn-buy" onclick="uiBuyBooster(true)" ${affordable ? '' : 'disabled'}>Buy Max</button>
+      </span>
+    </div>
+    <p class="booster-hint">Each Booster boosts every layer — and each one above it boosts it again.</p>
+  </section>`;
+}
+
 function tabCrystals() {
   return `${pageHead('gem', 'Sound Crystals', 'Crystals resonate through every layer below them.')}
   <section class="hero">
@@ -2286,6 +2504,7 @@ function tabCrystals() {
     <p class="hero-sub">All layers <b>${fmt(crystalBoost())}×</b> · collected <b>${fmt(G.crystalTimes)}</b>×</p>
   </section>
   ${crystalCard()}
+  ${boosterCard()}
   ${upgradeSection('crystal', G.crystals)}`;
 }
 
