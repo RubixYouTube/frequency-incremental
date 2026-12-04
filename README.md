@@ -10,8 +10,9 @@ get eternity
 get eternity upgrade  
 automate stuff  
 and thats it for all.
-# 0.4.5a - Bulk In Layers Update
+# 0.4.51a - LOOPS
 ## MAIN IMPROVEMENTS
+buymaxautoall <N> — N loops of: max everything, Volume→Speaker, then Hz→Volume while Volume is empty
 Buy Max All Layers — maxes Hz, Volume and Speaker upgrades in one click
 Buy Max All Prestige Layers — maxes Infinity, Eternity and Sound Crystal upgrades in one click
 Sound Crystals — new prestige at 10^10^3 (1e1000) Eternity, 15 upgrades, boosts every layer
@@ -28,7 +29,7 @@ done
 done  
 0.4.4a: PROGRAMMING LANGUAGE OF ITS OWN????!?! (Now done!)
 0.4.5a: Sound crystals (boosts all layers) + bulk buy buttons (Now done!)  
-0.4.5a: Sound crystals (boosts All prestige layers)  
+0.4.51a: automator LOOPS — buymaxautoall (Now done!)  
 0.4.6a: Layer breaking..?  
 0.4.7a: Superlayers (after tiers) and many more
 0.5b: [REDACTED]
