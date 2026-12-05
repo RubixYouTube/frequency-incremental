@@ -10,6 +10,10 @@ get eternity
 get eternity upgrade  
 automate stuff  
 and thats it for all.
+# 0.4.53a - Free Auto-Level
+## MAIN IMPROVEMENTS
+Free Auto-Level toggle on the Hz tab (needs Sound Crystals): hz/vol/spk/infinity upgrades level themselves for free, nothing spent
+Eternity and Sound Crystal upgrades are excluded
 # 0.4.52a - Crystal Boosters
 ## MAIN IMPROVEMENTS
 Crystal Boosters — a sub-prestige inside Sound Crystals, bought with crystals
@@ -37,6 +41,7 @@ done
 0.4.5a: Sound crystals (boosts All prestige layers) (in progress)  
 0.4.51a: automator LOOPS — buymaxautoall (Now done!)  
 0.4.52a: Crystal Boosters sub-prestige (Now done!)  
+0.4.53a: Free Auto-Level for hz/vol/spk/infinity (Now done!)  
 0.4.6a: Layer breaking..?  
 0.4.7a: Superlayers (after tiers) and many more  
 0.4.8a: Supertiers (what) and many more  
