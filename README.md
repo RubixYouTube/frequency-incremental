@@ -10,6 +10,11 @@ get eternity
 get eternity upgrade  
 automate stuff  
 and thats it for all.
+# 0.4.53.1a - Free Auto-Level: Potential
+## MAIN IMPROVEMENTS
+Free Auto-Level now always gives levels (it did nothing when you couldn't afford one)
+Gains escalate: x4 -> x8 -> x16 -> ^2 -> ^4 -> ^8 -> ^x^2 -> ^x^4 -> ^x^x^2 -> ^^2 -> ^^3 -> ...
+Potential climbs by itself as free levels pile up
 # 0.4.53a - Free Auto-Level
 ## MAIN IMPROVEMENTS
 Free Auto-Level toggle on the Hz tab (needs Sound Crystals): hz/vol/spk/infinity upgrades level themselves for free, nothing spent
@@ -42,6 +47,7 @@ done
 0.4.51a: automator LOOPS — buymaxautoall (Now done!)  
 0.4.52a: Crystal Boosters sub-prestige (Now done!)  
 0.4.53a: Free Auto-Level for hz/vol/spk/infinity (Now done!)  
+0.4.53.1a: Free Auto-Level potential ladder (Now done!)  
 0.4.6a: Layer breaking..?  
 0.4.7a: Superlayers (after tiers) and many more  
 0.4.8a: Supertiers (what) and many more  
