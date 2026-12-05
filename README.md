@@ -10,6 +10,12 @@ get eternity
 get eternity upgrade  
 automate stuff  
 and thats it for all.
+# 0.4.53.3a - Free Auto-Level: Real Tetration
+## MAIN IMPROVEMENTS
+fixed ^^2 / ^^3 / ^^4 doing nothing once levels got enormous
+cause: at that size a plain power hands back the same number, the library has no precision left there
+tetration rungs now use the exact layer step: ^^2 adds 1 layer, ^^3 adds 2, ^^4 adds 3, and so on
+if a rung overflows it falls back to adding a layer rather than returning what you already had
 # 0.4.53.2a - Free Auto-Level: No Ceiling
 ## MAIN IMPROVEMENTS
 fixed the ^2 / ^4 / ^8 potential rungs doing nothing
@@ -55,6 +61,7 @@ done
 0.4.53a: Free Auto-Level for hz/vol/spk/infinity (Now done!)  
 0.4.53.1a: Free Auto-Level potential ladder (Now done!)  
 0.4.53.2a: no level ceiling, power rungs actually do something (Now done!)  
+0.4.53.3a: tetration rungs add real layers so ^^2 / ^^3 / ^^4 never freeze (Now done!)  
 0.4.6a: Layer breaking..?  
 0.4.7a: Superlayers (after tiers) and many more  
 0.4.8a: Supertiers (what) and many more  

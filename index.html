@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05060a">
-<title>Hertz Incremental — v0.4.53.2a</title>
+<title>Hertz Incremental — v0.4.53.3a</title>
 <script src="pdecimal.js"></script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
@@ -698,7 +698,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
     </div>
     <nav class="tabs" id="sidebar-tabs" aria-label="Game sections"></nav>
     <div class="sidebar-foot">
-      <span class="version-chip" id="version-chip">v0.4.53.2a</span>
+      <span class="version-chip" id="version-chip">v0.4.53.3a</span>
       <span class="save-note" id="save-note">Autosave on</span>
     </div>
   </aside>
@@ -806,7 +806,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
         Let's go <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="welcome-foot">v0.4.53.2a · you can reopen this from Settings</p>
+    <p class="welcome-foot">v0.4.53.3a · you can reopen this from Settings</p>
   </div>
 </div>
 
@@ -815,7 +815,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
 const D = (x) => new Decimal(x);
 const ZERO = D(0);
 const ONE = D(1);
-const VERSION = '0.4.53.2a';
+const VERSION = '0.4.53.3a';
 const $ = (id) => document.getElementById(id);
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
@@ -974,7 +974,15 @@ const MACHINES = [
 
 const CHANGELOG = [
   {
-    v:VERSION, title:'Free Auto-Level: No Ceiling', latest:true, items:[
+    v:VERSION, title:'Free Auto-Level: Real Tetration', latest:true, items:[
+      'Fixed the <b>^^2</b>, <b>^^3</b>, <b>^^4</b> … rungs doing nothing once levels got enormous',
+      'Cause: up there a plain power returns the very same number — the library has no precision left, so <b>^2</b> of 10^(10^300) came straight back',
+      'Tetration rungs now use the library\'s exact layer step, so <b>^^2</b> adds 1 layer, <b>^^3</b> adds 2, <b>^^4</b> adds 3, and every rung is really bigger',
+      'Any rung whose maths overflows now falls back to adding a layer instead of handing back the level you already had'
+    ]
+  },
+  {
+    v:'0.4.53.2a', title:'Free Auto-Level: No Ceiling', items:[
       'Fixed the <b>^2</b>, <b>^4</b> and <b>^8</b> potential rungs doing nothing',
       'Cause: free levels were clamped at 1e300, so squaring an already-capped level came straight back down to the same number',
       'Levels now keep climbing past 1e300 as the potential rises, so every rung is visibly stronger than the last',
@@ -1524,25 +1532,31 @@ function safeDecimal(v) {
   return (v && typeof v.isFinite === 'function' && v.isFinite() && !v.isNan()) ? v : null;
 }
 
+// One step up the hyper-operation ladder = one more layer: x -> 10^x. The library
+// does this exactly, so it keeps working even at heights where plain powers lose
+// all precision and hand back the very same number.
+function layerUp(v, n) {
+  return safeDecimal(v.layeradd10(Math.max(1, n | 0))) || v;
+}
+
+// Real growth if the maths survives, otherwise a whole extra layer. Never return
+// something the level already is, or the rung looks like it did nothing.
+function grown(base, candidate, layers) {
+  const g = safeDecimal(candidate);
+  return g && g.gt(base) ? g : layerUp(base, layers);
+}
+
 function potentialGain(base, stage) {
   base = D(base).max(1);
-  // If a rung overflows what the number library can hold, fall back to squaring
-  // rather than handing back the same level (which reads as "nothing happened").
-  const square = () => safeDecimal(base.times(base)) || base;
   if (stage <= 2) return base.times(stage === 0 ? 4 : stage === 1 ? 8 : 16);
-  if (stage <= 5) return safeDecimal(Decimal.pow(base, stage === 3 ? 2 : stage === 4 ? 4 : 8)) || square();
-  if (stage === 6) return safeDecimal(Decimal.pow(base, base.pow(2))) || square();
-  if (stage === 7) return safeDecimal(Decimal.pow(base, base.pow(4))) || square();
-  if (stage === 8) return safeDecimal(Decimal.pow(base, base.pow(base.pow(2)))) || square();
+  if (stage <= 5) return grown(base, base.pow(stage === 3 ? 2 : stage === 4 ? 4 : 8), 1);
+  if (stage === 6) return grown(base, base.pow(base.pow(2)), 1);
+  if (stage === 7) return grown(base, base.pow(base.pow(4)), 2);
+  if (stage === 8) return grown(base, base.pow(base.pow(base.pow(2))), 3);
 
-  // Tetration: ^^2 = base^base, ^^3 = base^(base^base), ...
-  let tower = base;
-  for (let i = 1; i < stage - 7; i++) {
-    const next = safeDecimal(Decimal.pow(base, tower));
-    if (!next) return square();
-    tower = next;
-  }
-  return tower;
+  // Tetration: ^^2 = base^base, ^^3 = base^(base^base), ... = k extra layers.
+  const k = stage - 7;                    // ^^2 = base^base, ^^3 = base^(base^base), ...
+  return grown(base, base.tetrate(k), Math.max(1, k - 1));
 }
 
 function freeAutoLevelTick(now) {
@@ -2509,11 +2523,13 @@ function autoLevelCard() {
   const stage = potentialStage();
   const label = potentialLabel(stage);
   const eta = potentialEta(Date.now());
+  const layers = stage >= 9 ? stage - 8 : 0;   // ^^n is n-1 whole layers above the level
+  const layerNote = layers > 0 ? ` <span class="autolevel-eta">+${layers} layer${layers === 1 ? '' : 's'} a pass</span>` : '';
   return `<section class="card autolevel${on ? ' on' : ''}">
     <div class="autolevel-body">
       <h2><i class="fas fa-magic" aria-hidden="true"></i> Free Auto-Level</h2>
       <p>Hz, Volume, Speaker and Infinity upgrades level themselves — <b>for free</b>. Nothing is spent, so your Hz, Volume, Speakers and Infinity never go down. Eternity and Sound Crystal upgrades are left alone.</p>
-      <p class="autolevel-meta">Potential <b class="autolevel-pot">${label}</b>${on && eta > 0 && stage < 30 ? ` <span class="autolevel-eta">(next in ${eta}s)</span>` : ''} · granted <b>${fmt(G.freeAutoLevels)}</b> free levels · last pass <b>+${fmt(G.freeAutoLast)}</b></p>
+      <p class="autolevel-meta">Potential <b class="autolevel-pot">${label}</b>${layerNote}${on && eta > 0 && stage < 30 ? ` <span class="autolevel-eta">(next in ${eta}s)</span>` : ''} · granted <b>${fmt(G.freeAutoLevels)}</b> free levels · last pass <b>+${fmt(G.freeAutoLast)}</b></p>
       <p class="autolevel-ladder">×4 → ×8 → ×16 → ^2 → ^4 → ^8 → ^x^2 → ^x^4 → ^x^x^2 → ^^2 → ^^3 → …</p>
     </div>
     <button type="button" class="btn btn-lg autolevel-btn${on ? ' btn-ok' : ''}" aria-pressed="${on}" onclick="toggleFreeAutoLevel()">
