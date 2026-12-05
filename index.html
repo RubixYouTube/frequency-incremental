@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05060a">
-<title>Hertz Incremental — v0.4.53.3a</title>
+<title>Hertz Incremental — v0.4.53.4a</title>
 <script src="pdecimal.js"></script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
@@ -698,7 +698,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
     </div>
     <nav class="tabs" id="sidebar-tabs" aria-label="Game sections"></nav>
     <div class="sidebar-foot">
-      <span class="version-chip" id="version-chip">v0.4.53.3a</span>
+      <span class="version-chip" id="version-chip">v0.4.53.4a</span>
       <span class="save-note" id="save-note">Autosave on</span>
     </div>
   </aside>
@@ -806,7 +806,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
         Let's go <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="welcome-foot">v0.4.53.3a · you can reopen this from Settings</p>
+    <p class="welcome-foot">v0.4.53.4a · you can reopen this from Settings</p>
   </div>
 </div>
 
@@ -815,7 +815,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
 const D = (x) => new Decimal(x);
 const ZERO = D(0);
 const ONE = D(1);
-const VERSION = '0.4.53.3a';
+const VERSION = '0.4.53.4a';
 const $ = (id) => document.getElementById(id);
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
@@ -974,7 +974,15 @@ const MACHINES = [
 
 const CHANGELOG = [
   {
-    v:VERSION, title:'Free Auto-Level: Real Tetration', latest:true, items:[
+    v:VERSION, title:'Crystal Booster Crash Fix', latest:true, items:[
+      'Fixed <b>Buy Max</b> on the crystal element crashing the Sound Crystals layer',
+      'Cause: at wild Booster counts the name builder handed NaN back to itself and recursed until the stack blew — the whole tab went down with it',
+      'The name builder, its power labels and the Greek numerals now stop safely, so a huge Booster count just shows a short name',
+      'Buy Max can no longer store an Infinity Booster count, and a save that already holds Infinity or NaN is cleaned up when it loads'
+    ]
+  },
+  {
+    v:'0.4.53.3a', title:'Free Auto-Level: Real Tetration', items:[
       'Fixed the <b>^^2</b>, <b>^^3</b>, <b>^^4</b> … rungs doing nothing once levels got enormous',
       'Cause: up there a plain power returns the very same number — the library has no precision left, so <b>^2</b> of 10^(10^300) came straight back',
       'Tetration rungs now use the library\'s exact layer step, so <b>^^2</b> adds 1 layer, <b>^^3</b> adds 2, <b>^^4</b> adds 3, and every rung is really bigger',
@@ -1349,6 +1357,7 @@ const GREEK_HUNDS = ['','hecto','dihecto','trihecto','tetrahecto','pentahecto','
 
 function greekNumeral(n) {
   n = Math.floor(n);
+  if (!isFinite(n)) return '';              // NaN / Infinity would recurse forever
   if (n <= 1) return '';
   if (n >= 1000) {
     const hi = Math.floor(n / 1000), lo = n % 1000;
@@ -1368,8 +1377,14 @@ function cyclePrefix(block) {
 }
 // Superscript towers: every 1000 nests add one power, 1001 collapses to ^2^2.
 function powLabel(p) {
-  if (p <= BOOSTER_MAX_ORDER) return '^' + p;
-  return '^' + (((p - 2) % (BOOSTER_MAX_ORDER - 1)) + 2) + powLabel(Math.floor((p - 2) / (BOOSTER_MAX_ORDER - 1)) + 1);
+  if (!isFinite(p)) return '^∞';            // never recurse on NaN/Infinity
+  let out = '';
+  let guard = 0;
+  while (p > BOOSTER_MAX_ORDER && guard++ < 12) {
+    out += '^' + (((p - 2) % (BOOSTER_MAX_ORDER - 1)) + 2);
+    p = Math.floor((p - 2) / (BOOSTER_MAX_ORDER - 1)) + 1;
+  }
+  return out + '^' + p;
 }
 // How many names come before a nest starts: nest k nests the entire space below it.
 function boosterOrderStart(order) {
@@ -1377,6 +1392,7 @@ function boosterOrderStart(order) {
   return D(ORDER1).times(Decimal.pow(ORDER1 + 1, order - 2));
 }
 function boosterOrderOf(idx) {
+  if (!idx || typeof idx.isFinite !== 'function' || !idx.isFinite() || idx.isNan()) return 1;
   if (idx.lt(ORDER1)) return 1;
   let k = Math.max(2, idx.div(ORDER1).log10().div(Math.log10(ORDER1 + 1)).floor().toNumber() + 2);
   let guard = 0;
@@ -1386,6 +1402,8 @@ function boosterOrderOf(idx) {
   return Math.min(k, 1e9);
 }
 function boosterNameAt(idx, order, depth) {
+  if (!idx || typeof idx.isFinite !== 'function' || !idx.isFinite() || idx.isNan() || idx.lt(0)) return 'Ω-…';
+  if (!isFinite(order) || order < 1) order = 1;
   if (order === 1) {
     // Decimal keeps ~12 digits, so a level can come back as 239.99 — floor it.
     const i = Math.max(0, Math.floor(idx.toNumber()));
@@ -1393,6 +1411,7 @@ function boosterNameAt(idx, order, depth) {
   }
   const span = boosterOrderStart(order);
   const j = idx.minus(span);
+  if (!j.isFinite() || j.isNan() || j.lt(0)) return 'Ω-…';   // index below its own order's start
   const perCycle = span.times(GREEK_CYCLE);
   const block = j.div(perCycle).floor();
   const within = j.minus(block.times(perCycle));
@@ -1458,8 +1477,10 @@ function buyBoosters(k) {
     k = afford;
     return buyBoosters(k);
   }
+  const nextBoosters = G.boosters.plus(k);
+  if (!nextBoosters.isFinite() || nextBoosters.isNan()) return ZERO;   // never hand the game an Infinity
   G.crystals = G.crystals.minus(cost);
-  G.boosters = G.boosters.plus(k);
+  G.boosters = nextBoosters;
   return k;
 }
 function buyMaxBoosters() {
@@ -2308,6 +2329,22 @@ function saveGame(silent = false) {
   }
 }
 
+// A save written while something overflowed can come back as NaN/Infinity, which
+// then breaks every layer that reads it. Put those fields back to a clean zero.
+function sanitizeState() {
+  const def = makeDefaultState();
+  const broken = v => v instanceof Decimal && (!v.isFinite() || v.isNan());
+  for (const key in G) {
+    if (broken(G[key])) G[key] = (def[key] instanceof Decimal) ? def[key] : ZERO;
+  }
+  // upgrade levels live in one flat map: ups['hz_1'], ups['crystal_6'], ...
+  for (const key in G.ups) {
+    if (broken(G.ups[key])) G.ups[key] = ZERO;
+  }
+  G.potentialRung = Number.isFinite(Number(G.potentialRung)) ? Number(G.potentialRung) : 0;
+  return G;
+}
+
 function loadSaveData(data) {
   try {
     const p = typeof data === 'string' ? JSON.parse(data) : data;
@@ -2331,6 +2368,7 @@ function loadSaveData(data) {
       }
     }
     G = next;
+    sanitizeState();
     if (!THEMES.includes(G.theme)) G.theme = 'black';
     applyTheme(G.theme);
     autoConsole = [];

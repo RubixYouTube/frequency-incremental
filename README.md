@@ -10,6 +10,12 @@ get eternity
 get eternity upgrade  
 automate stuff  
 and thats it for all.
+# 0.4.53.4a - Crystal Booster Crash Fix
+## MAIN IMPROVEMENTS
+fixed Buy Max on the crystal element crashing the Sound Crystals layer
+cause: at wild Booster counts the name builder fed NaN back into itself and recursed until the stack blew
+booster names, power labels and Greek numerals now stop safely instead of recursing
+Buy Max can no longer store an Infinity Booster count, and a save holding NaN/Infinity is cleaned on load
 # 0.4.53.3a - Free Auto-Level: Real Tetration
 ## MAIN IMPROVEMENTS
 fixed ^^2 / ^^3 / ^^4 doing nothing once levels got enormous
@@ -62,6 +68,7 @@ done
 0.4.53.1a: Free Auto-Level potential ladder (Now done!)  
 0.4.53.2a: no level ceiling, power rungs actually do something (Now done!)  
 0.4.53.3a: tetration rungs add real layers so ^^2 / ^^3 / ^^4 never freeze (Now done!)  
+0.4.53.4a: Buy Max on crystal element no longer crashes the layer (Now done!)  
 0.4.6a: Layer breaking..?  
 0.4.7a: Superlayers (after tiers) and many more  
 0.4.8a: Supertiers (what) and many more  
