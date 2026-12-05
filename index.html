@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05060a">
-<title>Hertz Incremental — v0.4.53.1a</title>
+<title>Hertz Incremental — v0.4.53.2a</title>
 <script src="pdecimal.js"></script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
@@ -698,7 +698,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
     </div>
     <nav class="tabs" id="sidebar-tabs" aria-label="Game sections"></nav>
     <div class="sidebar-foot">
-      <span class="version-chip" id="version-chip">v0.4.53.1a</span>
+      <span class="version-chip" id="version-chip">v0.4.53.2a</span>
       <span class="save-note" id="save-note">Autosave on</span>
     </div>
   </aside>
@@ -806,7 +806,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
         Let's go <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="welcome-foot">v0.4.53.1a · you can reopen this from Settings</p>
+    <p class="welcome-foot">v0.4.53.2a · you can reopen this from Settings</p>
   </div>
 </div>
 
@@ -815,7 +815,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
 const D = (x) => new Decimal(x);
 const ZERO = D(0);
 const ONE = D(1);
-const VERSION = '0.4.53.1a';
+const VERSION = '0.4.53.2a';
 const $ = (id) => document.getElementById(id);
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
@@ -974,10 +974,18 @@ const MACHINES = [
 
 const CHANGELOG = [
   {
-    v:VERSION, title:'Free Auto-Level: Potential', latest:true, items:[
+    v:VERSION, title:'Free Auto-Level: No Ceiling', latest:true, items:[
+      'Fixed the <b>^2</b>, <b>^4</b> and <b>^8</b> potential rungs doing nothing',
+      'Cause: free levels were clamped at 1e300, so squaring an already-capped level came straight back down to the same number',
+      'Levels now keep climbing past 1e300 as the potential rises, so every rung is visibly stronger than the last',
+      'If a rung would overflow what the number library can hold it falls back to squaring instead of freezing'
+    ]
+  },
+  {
+    v:'0.4.53.1a', title:'Free Auto-Level: Potential', items:[
       'Free Auto-Level now always hands out levels — it used to do nothing when you could not afford a level',
       'Gains follow the <b>potential</b> ladder: ×4 → ×8 → ×16 → ^2 → ^4 → ^8 → ^x^2 → ^x^4 → ^x^x^2 → ^^2 → ^^3 → …',
-      'The potential climbs on its own as free levels pile up (10 → ×4, 100 → ×8, 1e3 → ×16, 1e4 → ^2, …)',
+      'The potential climbs one rung every 5 seconds while Free Auto-Level is on, up to ^^30',
       'Still free, still only Hz / Volume / Speaker / Infinity, still nothing spent'
     ]
   },
@@ -1466,7 +1474,8 @@ function uiBuyBooster(max) {
 // "potential", which climbs a hyper-operation ladder the more you gain:
 //   x4 -> x8 -> x16 -> ^2 -> ^4 -> ^8 -> ^x^2 -> ^x^4 -> ^x^x^2 -> ^^2 -> ^^3 -> ...
 const FREE_AUTO_LAYERS = ['hz', 'volume', 'speaker', 'infinity'];
-const FREE_LEVEL_CAP = D('1e300');   // levels stop here, so the maths never overflows
+// No level ceiling: a power rung applied to a capped level looks like it does
+// nothing, so levels are only held back when a number literally overflows.
 const FREE_AUTO_PASS_MS = 500;       // one grant every half second
 const FREE_AUTO_RUNG_MS = 5000;      // the potential climbs one rung every 5s
 const FREE_AUTO_MAX_RUNG = 30;
@@ -1517,17 +1526,20 @@ function safeDecimal(v) {
 
 function potentialGain(base, stage) {
   base = D(base).max(1);
+  // If a rung overflows what the number library can hold, fall back to squaring
+  // rather than handing back the same level (which reads as "nothing happened").
+  const square = () => safeDecimal(base.times(base)) || base;
   if (stage <= 2) return base.times(stage === 0 ? 4 : stage === 1 ? 8 : 16);
-  if (stage <= 5) return safeDecimal(Decimal.pow(base, stage === 3 ? 2 : stage === 4 ? 4 : 8)) || base;
-  if (stage === 6) return safeDecimal(Decimal.pow(base, base.pow(2))) || base;
-  if (stage === 7) return safeDecimal(Decimal.pow(base, base.pow(4))) || base;
-  if (stage === 8) return safeDecimal(Decimal.pow(base, base.pow(base.pow(2)))) || base;
+  if (stage <= 5) return safeDecimal(Decimal.pow(base, stage === 3 ? 2 : stage === 4 ? 4 : 8)) || square();
+  if (stage === 6) return safeDecimal(Decimal.pow(base, base.pow(2))) || square();
+  if (stage === 7) return safeDecimal(Decimal.pow(base, base.pow(4))) || square();
+  if (stage === 8) return safeDecimal(Decimal.pow(base, base.pow(base.pow(2)))) || square();
 
   // Tetration: ^^2 = base^base, ^^3 = base^(base^base), ...
   let tower = base;
   for (let i = 1; i < stage - 7; i++) {
     const next = safeDecimal(Decimal.pow(base, tower));
-    if (!next) break;
+    if (!next) return square();
     tower = next;
   }
   return tower;
@@ -1545,16 +1557,17 @@ function freeAutoLevelTick(now) {
     const pool = getCurrency(type);
     UPGRADES[type].forEach(u => {
       const lv = getUpLevel(type, u.id);
-      if (lv.gte(FREE_LEVEL_CAP)) return;
       // The potential acts on what the upgrade already is: its current level
       // (or whatever a max-buy would add, if that is somehow bigger), never 0.
       const base = lv.max(maxAffordableLevels(u, lv, pool)).max(1);
       let gain = potentialGain(base, stage).max(base.times(4));
-      if (!safeDecimal(gain) || gain.gt(FREE_LEVEL_CAP)) gain = FREE_LEVEL_CAP;
-      const next = lv.plus(gain);
-      const capped = next.gt(FREE_LEVEL_CAP) ? FREE_LEVEL_CAP : next;
-      gained = gained.plus(capped.minus(lv));
-      setUpLevel(type, u.id, capped);   // no cost deducted
+      if (!safeDecimal(gain)) gain = safeDecimal(base.times(base)) || base;
+      const next = safeDecimal(lv.plus(gain)) || lv;   // overflow guard only
+      const delta = next.minus(lv);
+      if (delta.gt(0)) {
+        gained = gained.plus(delta);
+        setUpLevel(type, u.id, next);   // no cost deducted
+      }
     });
   });
   if (gained.gt(0)) {
