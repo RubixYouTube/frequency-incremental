@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05060a">
-<title>Hertz Incremental — v0.4.52a</title>
+<title>Hertz Incremental — v0.4.53a</title>
 <script src="pdecimal.js"></script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
@@ -430,6 +430,20 @@ details.doc[open]>summary::after{transform:rotate(180deg)}
   font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
 }
 .version-card.latest .version-tag{color:var(--ok);border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.13)}
+/* free auto-level */
+.autolevel{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:16px 18px;
+}
+.autolevel.on{border-color:var(--accent)}
+.autolevel-body{flex:1 1 320px;min-width:0}
+.autolevel h2{margin:0 0 6px;font-size:1.02rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.autolevel h2 i{color:var(--accent)}
+.autolevel p{margin:0;font-size:.85rem;line-height:1.6;color:var(--dim)}
+.autolevel p b{color:var(--text)}
+.autolevel-meta{margin-top:8px !important;font-size:.76rem !important}
+.autolevel-btn{white-space:nowrap}
+
 /* crystal boosters */
 .booster-card{padding:16px 18px}
 .booster-badge{
@@ -678,7 +692,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
     </div>
     <nav class="tabs" id="sidebar-tabs" aria-label="Game sections"></nav>
     <div class="sidebar-foot">
-      <span class="version-chip" id="version-chip">v0.4.52a</span>
+      <span class="version-chip" id="version-chip">v0.4.53a</span>
       <span class="save-note" id="save-note">Autosave on</span>
     </div>
   </aside>
@@ -786,7 +800,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
         Let's go <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="welcome-foot">v0.4.52a · you can reopen this from Settings</p>
+    <p class="welcome-foot">v0.4.53a · you can reopen this from Settings</p>
   </div>
 </div>
 
@@ -795,7 +809,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
 const D = (x) => new Decimal(x);
 const ZERO = D(0);
 const ONE = D(1);
-const VERSION = '0.4.52a';
+const VERSION = '0.4.53a';
 const $ = (id) => document.getElementById(id);
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
@@ -954,7 +968,15 @@ const MACHINES = [
 
 const CHANGELOG = [
   {
-    v:VERSION, title:'Crystal Boosters', latest:true, items:[
+    v:VERSION, title:'Free Auto-Level', latest:true, items:[
+      'NEW option on the Hz tab once Sound Crystals are unlocked: <b>Free Auto-Level</b>',
+      'Hz, Volume, Speaker and Infinity upgrades level themselves — and nothing is ever spent, so no Hz / Volume / Speakers / Infinity is lost',
+      'Eternity and Sound Crystal upgrades are excluded on purpose',
+      'A running counter shows how many free levels it has handed out'
+    ]
+  },
+  {
+    v:'0.4.52a', title:'Crystal Boosters', items:[
       'NEW sub-prestige inside Sound Crystals: <b>Crystal Boosters</b>, bought with crystals',
       'Alpha → Beta → … → Omega, then Omega-Alpha, BiOmega-Alpha … KilliOmega-Omega',
       'After that the nests deepen: Alpha2-…, Beta2-… on up to KilliOmega1000-…, then the powers fold into Alpha^2, and KilliOmega1000^1000 collapses into Alpha^2^2',
@@ -1020,6 +1042,7 @@ function makeDefaultState() {
     infinityUnlocked: false, eternityUnlocked: false, crystalsUnlocked: false,
     infinityReq: D("1e308"), infinityTimes: ZERO,
     eternityReq: D("1e308"), eternityTimes: ZERO, crystalTimes: ZERO, boosters: ZERO,
+    freeAutoLevel: false, freeAutoLevels: ZERO,
     machinesUnlocked: false, automatorUnlocked: false,
     infinityDialogShown: false, eternityDialogShown: false,
     achievements: {}, theme: 'black',
@@ -1422,6 +1445,41 @@ function uiBuyBooster(max) {
   if (bought.lt(1)) { toast('Not enough Sound Crystals', 'error'); }
   else { toast(`${max ? 'Booster' : 'Booster'} ${boosterName(before)} bought`, 'success'); }
   if (activeTab !== 'automator') render(true);
+}
+
+// ===== FREE AUTO-LEVEL (unlocked by Sound Crystals) =====
+// Once crystals exist, Hz / Volume / Speaker / Infinity upgrades can level
+// themselves continuously: the game grants the levels a max-buy would give, but
+// never takes the currency — pure level gain, nothing spent.
+const FREE_AUTO_LAYERS = ['hz', 'volume', 'speaker', 'infinity'];
+let lastFreeAutoAt = 0;
+
+function freeAutoLevelTick(now) {
+  if (!G.crystalsUnlocked || !G.freeAutoLevel) return ZERO;
+  if (now - lastFreeAutoAt < 150) return ZERO;
+  lastFreeAutoAt = now;
+
+  let gained = ZERO;
+  FREE_AUTO_LAYERS.forEach(type => {
+    const pool = getCurrency(type);
+    UPGRADES[type].forEach(u => {
+      const lv = getUpLevel(type, u.id);
+      const k = maxAffordableLevels(u, lv, pool);
+      if (k.lt(1)) return;
+      setUpLevel(type, u.id, lv.plus(k));   // no cost deducted
+      gained = gained.plus(k);
+    });
+  });
+  if (gained.gt(0)) G.freeAutoLevels = G.freeAutoLevels.plus(gained);
+  return gained;
+}
+
+function toggleFreeAutoLevel() {
+  if (!G.crystalsUnlocked) return;
+  G.freeAutoLevel = !G.freeAutoLevel;
+  lastFreeAutoAt = 0;
+  toast(G.freeAutoLevel ? 'Free Auto-Level on' : 'Free Auto-Level off', G.freeAutoLevel ? 'success' : 'info');
+  render(true);
 }
 
 // ===== BUY UPGRADES =====
@@ -2341,6 +2399,21 @@ function goalHtml() {
 }
 
 // ===== TAB CONTENT =====
+function autoLevelCard() {
+  if (!G.crystalsUnlocked) return '';
+  const on = !!G.freeAutoLevel;
+  return `<section class="card autolevel${on ? ' on' : ''}">
+    <div class="autolevel-body">
+      <h2><i class="fas fa-magic" aria-hidden="true"></i> Free Auto-Level</h2>
+      <p>Hz, Volume, Speaker and Infinity upgrades level themselves — <b>for free</b>. Nothing is spent, so your Hz, Volume, Speakers and Infinity never go down. Eternity and Sound Crystal upgrades are left alone.</p>
+      <p class="autolevel-meta">Granted <b>${fmt(G.freeAutoLevels)}</b> free levels so far</p>
+    </div>
+    <button type="button" class="btn btn-lg autolevel-btn${on ? ' btn-ok' : ''}" aria-pressed="${on}" onclick="toggleFreeAutoLevel()">
+      <i class="fas ${on ? 'fa-toggle-on' : 'fa-toggle-off'}" aria-hidden="true"></i> ${on ? 'On' : 'Off'}
+    </button>
+  </section>`;
+}
+
 function tabHz() {
   const hps = calcHzPerSec();
   const g = calcVolGain();
@@ -2352,6 +2425,7 @@ function tabHz() {
     <p class="hero-sub"><i class="fas fa-chart-line" aria-hidden="true"></i> <b>${fmt(hps)}</b> Hz/s</p>
     ${goalHtml()}
   </section>
+  ${autoLevelCard()}
   ${upgradeSection('hz', G.hz)}
   ${prestigeCard('purple', 'volume-up', 'Volume Prestige',
     `Trade all Hz and Hz upgrades for <b>${fmt(g)}</b> Volume.`,
@@ -2855,6 +2929,7 @@ function tick() {
   if (G.infinity.gte(G.eternityReq) && !G.eternityUnlocked) triggerEternityDialog();
 
   checkAchievements();
+  freeAutoLevelTick(now);
   tickAutomator();
 
   if (now - lastRender > 120 && canRefresh()) {
