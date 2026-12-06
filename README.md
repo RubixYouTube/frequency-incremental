@@ -10,6 +10,13 @@ get eternity
 get eternity upgrade  
 automate stuff  
 and thats it for all.
+# 0.4.54a - Tetration Tokens
+## MAIN IMPROVEMENTS
+the potential has no ceiling any more — ^^24, ^^100, ^^1000, it keeps going
+new layer: Tetration Tokens with 25 upgrades (every layer, tokens, bar speed, bar payout, free levels)
+new interactive T.P.P.B with 15 upgrades of its own — click to push, claim when full
+the bar pays tetration-powered Tokens: each rung of the potential multiplies the payout by 10
+Re-Tetrate wipes everything below, keeps Free Auto-Level and Tokens, and gives +1 Tetration (x10 everywhere)
 # 0.4.53.5a - Potential From Gains
 ## MAIN IMPROVEMENTS
 the potential now climbs on what you gain instead of a 5-second timer
@@ -76,6 +83,7 @@ done
 0.4.53.3a: tetration rungs add real layers so ^^2 / ^^3 / ^^4 never freeze (Now done!)  
 0.4.53.4a: Buy Max on crystal element no longer crashes the layer (Now done!)  
 0.4.53.5a: potential climbs from gains, not time (Now done!)  
+0.4.54a: unlimited potential + Tetration Tokens + T.P.P.B (Now done!)  
 0.4.6a: Layer breaking..?  
 0.4.7a: Superlayers (after tiers) and many more  
 0.4.8a: Supertiers (what) and many more  

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05060a">
-<title>Hertz Incremental — v0.4.53.5a</title>
+<title>Hertz Incremental — v0.4.54a</title>
 <script src="pdecimal.js"></script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
@@ -148,6 +148,22 @@ body.theme-white .layer-brown{--c:#6d4c41;--on-c:#fff}
 body.theme-white .layer-mono{--c:#475569;--on-c:#fff}
 body.theme-white .layer-rainbow{--c:#be185d;--on-c:#fff}
 body.theme-white .layer-crystal{--c:#4a7c8f;--c2:#5f8194;--on-c:#fff}
+.layer-tetra{--c:#a78bfa;--c2:#22d3ee;--on-c:#12061f}
+body.theme-white .layer-tetra{--c:#6d28d9;--c2:#0e7490;--on-c:#fff}
+
+/* T.P.P.B */
+.tppb{position:relative;height:34px;border-radius:10px;overflow:hidden;background:var(--surface-2);
+  border:1px solid var(--border);margin-top:10px;cursor:pointer;user-select:none;transition:border-color var(--tr),transform var(--tr)}
+.tppb:hover{transform:translateY(-1px);border-color:var(--accent)}
+.tppb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tppb.full{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.tppb-fill{display:block;height:100%;width:0;border-radius:8px;
+  background:linear-gradient(90deg,var(--c,#a78bfa),var(--c2,#22d3ee));transition:width .25s ease}
+.tppb-text{position:absolute;inset:0;display:grid;place-items:center;font-size:.8rem;font-weight:700;
+  letter-spacing:.02em;color:#0b1220;mix-blend-mode:luminosity}
+.tppb.full .tppb-text{animation:tppbPulse 1.2s ease-in-out infinite}
+@keyframes tppbPulse{0%,100%{opacity:.85}50%{opacity:1}}
+.tppb-card .booster-badge{color:var(--c)}
 body.theme-white .layer-hz{--c:var(--text);--on-c:#fff}
 
 /* ============================================================
@@ -699,7 +715,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
     </div>
     <nav class="tabs" id="sidebar-tabs" aria-label="Game sections"></nav>
     <div class="sidebar-foot">
-      <span class="version-chip" id="version-chip">v0.4.53.5a</span>
+      <span class="version-chip" id="version-chip">v0.4.54a</span>
       <span class="save-note" id="save-note">Autosave on</span>
     </div>
   </aside>
@@ -807,7 +823,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
         Let's go <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="welcome-foot">v0.4.53.5a · you can reopen this from Settings</p>
+    <p class="welcome-foot">v0.4.54a · you can reopen this from Settings</p>
   </div>
 </div>
 
@@ -816,7 +832,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
 const D = (x) => new Decimal(x);
 const ZERO = D(0);
 const ONE = D(1);
-const VERSION = '0.4.53.5a';
+const VERSION = '0.4.54a';
 const $ = (id) => document.getElementById(id);
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
@@ -910,6 +926,54 @@ const UPGRADES = {
   ]
 };
 
+// ===== TETRATION TOKENS (25 upgrades) =====
+// Five families of five: everything, tokens, bar speed, bar payout, free levels.
+UPGRADES.tetration = (() => {
+  const families = [
+    {kind:'all',   label:'Every layer', icon:'layer-group',     color:'tetra', vals:[2, 3, 5, 10, 25], base:1000, mult:60},
+    {kind:'token', label:'Token gain',  icon:'coins',           color:'tetra', vals:[2, 3, 5, 10, 25], base:1000, mult:60},
+    {kind:'bar',   label:'Bar speed',   icon:'tachometer-alt',  color:'tetra', vals:[2, 3, 5, 10, 25], base:1000, mult:60},
+    {kind:'yield', label:'Bar payout',  icon:'gift',            color:'tetra', vals:[2, 3, 5, 10, 25], base:1000, mult:60},
+    {kind:'free',  label:'Free levels', icon:'magic',           color:'tetra', vals:[2, 3, 5, 10, 25], base:1000, mult:60}
+  ];
+  const names = ['Spark', 'Pulse', 'Surge', 'Storm', 'Cataclysm'];
+  const out = [];
+  let id = 1;
+  families.forEach(f => {
+    f.vals.forEach((v, i) => {
+      out.push({
+        id: id++, name: `${names[i]} ${f.label}`, desc: `${f.label} ×${v} per level`,
+        base: f.base * (i + 1), mult: f.mult, icon: f.icon, color: f.color, kind: f.kind, val: v
+      });
+    });
+  });
+  return out;
+})();
+
+// ===== T.P.P.B (15 upgrades of its own) =====
+UPGRADES.tppb = (() => {
+  const out = [];
+  let id = 1;
+  const push = (name, desc, base, mult, icon, kind, val) =>
+    out.push({ id: id++, name, desc, base, mult, icon, color:'tetra', kind, val });
+  push('Quicker Fill I',   'Fill speed ×1.5 per level', 1e4, 150, 'forward', 'rate', 1.5);
+  push('Quicker Fill II',  'Fill speed ×2 per level',   2e4, 150, 'forward', 'rate', 2);
+  push('Quicker Fill III', 'Fill speed ×3 per level',   4e4, 150, 'forward', 'rate', 3);
+  push('Quicker Fill IV',  'Fill speed ×5 per level',   8e4, 150, 'forward', 'rate', 5);
+  push('Quicker Fill V',   'Fill speed ×10 per level',  1.6e5, 150, 'forward', 'rate', 10);
+  push('Short Bar I',      'Bar length ×0.9 per level', 5e4, 250, 'compress', 'cap', 0.9);
+  push('Short Bar II',     'Bar length ×0.9 per level', 2e5, 250, 'compress', 'cap', 0.9);
+  push('Short Bar III',    'Bar length ×0.9 per level', 8e5, 250, 'compress', 'cap', 0.9);
+  push('Firm Click I',     '+1% per click, per level',  8e4, 300, 'hand-pointer', 'click', 1);
+  push('Firm Click II',    '+2% per click, per level',  3.2e5, 300, 'hand-pointer', 'click', 2);
+  push('Firm Click III',   '+4% per click, per level',  1.2e6, 300, 'hand-pointer', 'click', 4);
+  push('Rich Payout I',    'Bar payout ×3 per level',   1.5e5, 400, 'gem', 'yield', 3);
+  push('Rich Payout II',   'Bar payout ×10 per level',  6e5, 400, 'gem', 'yield', 10);
+  push('Auto Claim',       'Claims the bar for you',    2.5e5, 500, 'robot', 'auto', 1);
+  push('Double Auto',      'Auto-claim twice as often', 5e6, 500, 'robot', 'auto', 1);
+  return out;
+})();
+
 // Layer groups used by the bulk "Buy Max All … Layers" buttons.
 const BASE_LAYERS = ['hz', 'volume', 'speaker'];
 const PRESTIGE_LAYERS = ['infinity', 'eternity', 'crystal'];
@@ -944,6 +1008,7 @@ const TABS = [
   {id:'infinity',name:'Infinity',icon:'infinity',layer:'pink',hidden:()=>!G.infinityUnlocked},
   {id:'eternity',name:'Eternity',icon:'hourglass-half',layer:'green',hidden:()=>!G.eternityUnlocked},
   {id:'crystals',name:'Crystals',icon:'gem',layer:'crystal',hidden:()=>!G.crystalsUnlocked},
+  {id:'tetration',name:'Tetration',icon:'dice-d20',layer:'tetra',hidden:()=>!G.tetrationUnlocked},
   {id:'machines',name:'Machines',icon:'cogs',layer:'purple',hidden:()=>!G.machinesUnlocked},
   {id:'automator',name:'Automator',icon:'code',layer:'blue',hidden:()=>!G.automatorUnlocked},
   {id:'achievements',name:'Achievements',icon:'trophy',layer:'green'},
@@ -975,7 +1040,16 @@ const MACHINES = [
 
 const CHANGELOG = [
   {
-    v:VERSION, title:'Potential From Gains', latest:true, items:[
+    v:VERSION, title:'Tetration Tokens', latest:true, items:[
+      'The potential has <b>no ceiling</b> any more — past ^^23 it keeps climbing into ^^24, ^^100, ^^1000 …',
+      'NEW layer: <b>Tetration Tokens</b> with <b>25 upgrades</b> — every layer, tokens, bar speed, bar payout and free levels',
+      'NEW interactive <b>T.P.P.B</b> (Tetration Powered Progress Bar) with <b>15 upgrades</b> of its own: click it to push it, claim it when it is full',
+      'The bar pays tetration-powered Tokens — every rung of the potential multiplies its payout by 10',
+      '<b>Re-Tetrate</b> wipes the layers below but keeps Free Auto-Level, your Tokens and every Tetration upgrade, and grants +1 Tetration (×10 everywhere)'
+    ]
+  },
+  {
+    v:'0.4.53.5a', title:'Potential From Gains', items:[
       'The potential no longer climbs on a 5-second timer — it climbs on what you actually gain',
       'Every rung needs your total free levels to grow <b>×10,000</b>, so a burst of big gains earns rungs fast and a stalled game earns none',
       'The card now shows a progress bar to the next rung instead of a countdown',
@@ -1089,6 +1163,7 @@ function makeDefaultState() {
     infinityReq: D("1e308"), infinityTimes: ZERO,
     eternityReq: D("1e308"), eternityTimes: ZERO, crystalTimes: ZERO, boosters: ZERO,
     freeAutoLevel: false, freeAutoLevels: ZERO, freeAutoLast: ZERO, potentialRung: 0, potentialBase: ZERO,
+    tetrationUnlocked: false, tokens: ZERO, tppbFill: ZERO, tppbClaims: ZERO, tetration: ZERO,
     machinesUnlocked: false, automatorUnlocked: false,
     infinityDialogShown: false, eternityDialogShown: false,
     achievements: {}, theme: 'black',
@@ -1245,7 +1320,7 @@ function calcHzPerSec() {
 
   b = b.times(machineBoost());
   b = b.times(eternityBoost());
-  b = b.times(crystalBoost());
+  b = b.times(crystalBoost()).times(layerBoost());
 
   if (b.gte("1e100")) b = softcap(b, D("1e100"), 0.75);
   return b;
@@ -1270,7 +1345,7 @@ function calcVolGain() {
     if (cl(2).gt(0)) b = b.times(Decimal.pow(100, cl(2)));
     if (cl(10).gt(0)) b = b.times(G.crystals.plus(1).pow(cl(10)));
   }
-  b = b.times(machineBoost()).times(eternityBoost()).times(crystalBoost()).times(volNerf());
+  b = b.times(machineBoost()).times(eternityBoost()).times(crystalBoost()).times(layerBoost()).times(volNerf());
   return b.floor();
 }
 
@@ -1289,7 +1364,7 @@ function calcSpkGain() {
     if (cl(3).gt(0)) b = b.times(Decimal.pow(100, cl(3)));
     if (cl(11).gt(0)) b = b.times(G.crystals.plus(1).pow(cl(11).times(0.5)));
   }
-  b = b.times(machineBoost()).times(eternityBoost()).times(crystalBoost()).times(spkNerf());
+  b = b.times(machineBoost()).times(eternityBoost()).times(crystalBoost()).times(layerBoost()).times(spkNerf());
   return b.floor();
 }
 
@@ -1305,7 +1380,7 @@ function calcInfGain() {
     if (cl(4).gt(0)) b = b.times(Decimal.pow(50, cl(4)));
     if (cl(12).gt(0)) b = b.times(G.crystals.plus(1).pow(cl(12)));
   }
-  b = b.times(machineBoost()).times(eternityBoost()).times(crystalBoost());
+  b = b.times(machineBoost()).times(eternityBoost()).times(crystalBoost()).times(layerBoost());
   return b.floor().max(1);
 }
 
@@ -1320,7 +1395,7 @@ function calcEtGain() {
     if (cl(5).gt(0)) b = b.times(Decimal.pow(25, cl(5)));
     if (cl(13).gt(0)) b = b.times(G.crystals.plus(1).pow(cl(13).times(0.5)));
   }
-  b = b.times(crystalBoost());
+  b = b.times(crystalBoost()).times(layerBoost());
   return b.floor().max(1);
 }
 
@@ -1515,7 +1590,6 @@ const FREE_AUTO_LAYERS = ['hz', 'volume', 'speaker', 'infinity'];
 // No level ceiling: a power rung applied to a capped level looks like it does
 // nothing, so levels are only held back when a number literally overflows.
 const FREE_AUTO_PASS_MS = 500;       // one grant every half second
-const FREE_AUTO_MAX_RUNG = 30;
 // The potential is paid for with the levels you are actually handed. A rung
 // costs a share of everything you have earned so far, so the price grows with
 // your stat instead of with the clock.
@@ -1537,12 +1611,12 @@ function potentialLabel(stage) {
   return '^^' + (stage - 7);
 }
 
-// Potential advances on what you gain, never on a clock: banked free levels are
-// spent on rungs, and the price climbs 250, 12.5k, 625k, ... (x50 each time).
+// Potential advances on what you gain, never on a clock — and it has no ceiling:
+// once you out-grow the ladder it keeps climbing into ^^24, ^^25, ^^1000, ...
 function potentialStage() {
   const r = Number(G.potentialRung);
   if (!isFinite(r)) return 0;
-  return Math.max(0, Math.min(FREE_AUTO_MAX_RUNG, r));
+  return Math.max(0, Math.floor(r));
 }
 
 // Everything the free leveller has ever put into these four layers, right now.
@@ -1566,7 +1640,6 @@ function potentialRatio() {
 
 // 0..1 progress toward the next rung, straight from the banked free levels.
 function potentialProgress() {
-  if (potentialStage() >= FREE_AUTO_MAX_RUNG) return 1;
   const r = potentialRatio();
   if (!r.isFinite() || r.isNan()) return 1;
   const p = Math.log(Math.max(1, r.toNumber())) / Math.log(FREE_RUNG_GROWTH);
@@ -1575,7 +1648,6 @@ function potentialProgress() {
 
 // A rung is earned by growing the free-level total, never by waiting.
 function advancePotential() {
-  if (potentialStage() >= FREE_AUTO_MAX_RUNG) return 0;
   const total = freeLevelTotal();
   if (!G.potentialBase || !G.potentialBase.gt(0)) G.potentialBase = total.max(1);
   const ratio = potentialRatio();
@@ -1615,7 +1687,10 @@ function potentialGain(base, stage) {
   if (stage === 8) return grown(base, base.pow(base.pow(base.pow(2))), 3);
 
   // Tetration: ^^2 = base^base, ^^3 = base^(base^base), ... = k extra layers.
-  const k = stage - 7;                    // ^^2 = base^base, ^^3 = base^(base^base), ...
+  const k = stage - 7;
+  // Past ^^30 the library's own tower walk gets expensive for no visible gain,
+  // so the deep rungs just add the layers directly.
+  if (k > 30) return layerUp(base, Math.max(1, k - 1));
   return grown(base, base.tetrate(k), Math.max(1, k - 1));
 }
 
@@ -1633,7 +1708,7 @@ function freeAutoLevelTick(now) {
       // The potential acts on what the upgrade already is: its current level
       // (or whatever a max-buy would add, if that is somehow bigger), never 0.
       const base = lv.max(maxAffordableLevels(u, lv, pool)).max(1);
-      let gain = potentialGain(base, stage).max(base.times(4));
+      let gain = potentialGain(base, stage).max(base.times(4)).times(ttMult('free'));
       if (!safeDecimal(gain)) gain = safeDecimal(base.times(base)) || base;
       const next = safeDecimal(lv.plus(gain)) || lv;   // overflow guard only
       const delta = next.minus(lv);
@@ -1667,6 +1742,7 @@ function getCurrency(type) {
   if (type==='infinity') return G.infinity;
   if (type==='eternity') return G.eternity;
   if (type==='crystal') return G.crystals;
+  if (type==='tetration' || type==='tppb') return G.tokens;
   return ZERO;
 }
 function setCurrency(type, v) {
@@ -1676,6 +1752,7 @@ function setCurrency(type, v) {
   if (type==='infinity') G.infinity = v;
   if (type==='eternity') G.eternity = v;
   if (type==='crystal') G.crystals = v;
+  if (type==='tetration' || type==='tppb') G.tokens = v;
 }
 
 function buyUp(type, id) {
@@ -2592,6 +2669,188 @@ function goalHtml() {
   </div>`;
 }
 
+
+// ===== TETRATION TOKENS, T.P.P.B AND RE-TETRATION =====
+const TPPB_UNLOCK_STAGE = 9;      // potential ^^2 opens the layer
+const TETRATE_STAGE_REQ = 12;     // ^^5 is needed to re-tetrate
+const TPPB_BASE_RATE = D(1);      // % per second before upgrades
+
+// Every Tetration you own multiplies everything, everywhere.
+function tetrationBoost() {
+  if (!G.tetration || G.tetration.lte(0)) return ONE;
+  return Decimal.pow(10, G.tetration);
+}
+
+function upMultOf(type, kind) {
+  let m = ONE;
+  UPGRADES[type].forEach(u => {
+    if (u.kind !== kind) return;
+    const lv = getUpLevel(type, u.id);
+    if (lv.gt(0)) m = m.times(Decimal.pow(u.val, lv));
+  });
+  return safeDecimal(m) || m;
+}
+function upLevelsOf(type, kind) {
+  let n = ZERO;
+  UPGRADES[type].forEach(u => { if (u.kind === kind) n = n.plus(getUpLevel(type, u.id)); });
+  return n;
+}
+const ttMult = (kind) => upMultOf('tetration', kind);
+const pbMult = (kind) => upMultOf('tppb', kind);
+
+// Everything the Tetration layer hands to the layers below it.
+function layerBoost() {
+  return ttMult('all').times(tetrationBoost());
+}
+
+function tppbCapacity() {
+  return D(100).times(pbMult('cap')).max(5);
+}
+function tppbRate() {
+  // The bar is powered by the potential: every rung of the ladder speeds it up.
+  const stage = D(potentialStage());
+  return TPPB_BASE_RATE.times(stage.div(4).plus(1)).times(pbMult('rate')).times(ttMult('bar')).times(tetrationBoost());
+}
+function tppbYield() {
+  // Tetration powered payout: every rung of the ladder is another factor of ten,
+  // so ^^20 pays 10^20 Tokens before any upgrades.
+  const stage = Math.max(1, potentialStage());
+  return Decimal.pow(10, stage).times(pbMult('yield')).times(ttMult('yield'));
+}
+function tppbClickPower() {
+  return D(2).plus(upLevelsOf('tppb', 'click'));
+}
+function tppbAutoLevel() {
+  return upLevelsOf('tppb', 'auto');
+}
+function tppbFillPct() {
+  const cap = tppbCapacity();
+  if (!cap.gt(0)) return 0;
+  const p = G.tppbFill.div(cap).times(100);
+  if (!p.isFinite() || p.isNan()) return 100;
+  return Math.max(0, Math.min(100, p.toNumber()));
+}
+function tppbFull() {
+  return G.tppbFill.gte(tppbCapacity());
+}
+
+function claimTppb(auto) {
+  if (!G.tetrationUnlocked) return ZERO;
+  if (!tppbFull()) {
+    if (!auto) toast('The bar is not full yet — click it to push', 'error');
+    return ZERO;
+  }
+  const gain = safeDecimal(tppbYield().times(ttMult('token'))) || ZERO;
+  G.tokens = safeDecimal(G.tokens.plus(gain)) || G.tokens;
+  G.tppbClaims = G.tppbClaims.plus(1);
+  G.tppbFill = ZERO;
+  if (!auto) {
+    toast(`+${fmt(gain)} Tetration Tokens`, 'success');
+    render(true);
+  }
+  return gain;
+}
+
+// Clicking the bar pushes it while it fills, and claims it once it is full.
+function tppbClick() {
+  if (!G.tetrationUnlocked) return;
+  if (tppbFull()) { claimTppb(false); return; }
+  G.tppbFill = G.tppbFill.plus(tppbClickPower()).min(tppbCapacity());
+  if (activeTab !== 'automator') render(true);
+}
+
+function tppbTick(dt) {
+  if (!G.tetrationUnlocked) {
+    if (potentialStage() >= TPPB_UNLOCK_STAGE) {
+      G.tetrationUnlocked = true;
+      toast('Tetration Tokens unlocked!', 'success');
+      render(true);
+    }
+    return;
+  }
+  const gain = tppbRate().times(dt);
+  if (gain.gt(0) && gain.isFinite() && !gain.isNan()) {
+    G.tppbFill = G.tppbFill.plus(gain).min(tppbCapacity());
+  }
+  if (tppbFull() && tppbAutoLevel().gte(1)) claimTppb(true);
+}
+
+function resetBelowTetration() {
+  G.hz = ZERO; G.volume = ZERO; G.speakers = ZERO;
+  G.infinity = ZERO; G.eternity = ZERO; G.crystals = ZERO;
+  ['hz', 'volume', 'speaker', 'infinity', 'eternity', 'crystal'].forEach(type =>
+    UPGRADES[type].forEach(u => setUpLevel(type, u.id, ZERO)));
+  G.boosters = ZERO;
+  G.infinityReq = D("1e308");
+  G.eternityReq = D("1e308");
+  G.infinityTimes = ZERO; G.eternityTimes = ZERO; G.crystalTimes = ZERO;
+}
+
+// Free Auto-Level is deliberately untouched: only the layers below it are wiped.
+function doTetrate() {
+  if (potentialStage() < TETRATE_STAGE_REQ) return;
+  G.tetration = G.tetration.plus(1);
+  resetBelowTetration();
+  toast(`Re-Tetrated — Tetration ${fmt(G.tetration)}, everything ×10`, 'success');
+  render(true);
+}
+
+function tetrateCard() {
+  const stage = potentialStage();
+  const ready = stage >= TETRATE_STAGE_REQ;
+  return `<section class="card prestige layer-tetra">
+    <div class="prestige-body">
+      <h2 class="grad-crystal"><i class="fas fa-dice-d20" aria-hidden="true"></i> Re-Tetrate</h2>
+      <p>Wipes Hz, Volume, Speakers, Infinity, Eternity, Crystals and every upgrade below — <b>Free Auto-Level stays exactly as it is</b>, and so do your Tokens.</p>
+      <p>Each Re-Tetrate grants <b>+1 Tetration</b>: ×10 to every layer and ×10 to the T.P.P.B.</p>
+      <p>Needs potential <b>^^${TETRATE_STAGE_REQ - 7}</b> · you are at <b>${potentialLabel(stage)}</b> (${fmt(G.tetration)} so far)</p>
+    </div>
+    <button type="button" class="btn btn-lg btn-layer-grad" onclick="doTetrate()" ${ready ? '' : 'disabled'}>
+      <i class="fas fa-dice-d20" aria-hidden="true"></i> ${ready ? 'Re-Tetrate' : 'Locked'}
+    </button>
+  </section>`;
+}
+
+function tppbCard() {
+  const pct = tppbFillPct();
+  const full = tppbFull();
+  const auto = tppbAutoLevel().gte(1);
+  const payout = tppbYield().times(ttMult('token'));
+  return `<section class="card tppb-card layer-tetra">
+    <div class="section-head">
+      <h2 class="section-title"><i class="fas fa-tachometer-alt" aria-hidden="true"></i> T.P.P.B</h2>
+      <span class="booster-badge">×${fmt(payout)}</span>
+    </div>
+    <p class="booster-label">Tetration Powered Progress Bar</p>
+    <div class="tppb${full ? ' full' : ''}" role="button" tabindex="0" aria-label="Tetration Powered Progress Bar"
+         onclick="tppbClick()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tppbClick();}">
+      <i class="tppb-fill" style="width:${Math.max(1.5, pct)}%"></i>
+      <span class="tppb-text">${pct.toFixed(1)}%${full ? ' · CLICK TO CLAIM' : ` · click +${fmt(tppbClickPower())}%`}</span>
+    </div>
+    <p class="booster-meta">Fills <b>${fmt(tppbRate())}%</b>/s · payout <b>${fmt(payout)}</b> Tokens · claimed <b>${fmt(G.tppbClaims)}</b>× · ${auto ? 'auto-claim on' : 'auto-claim off'}</p>
+    <div class="booster-buy">
+      <span class="booster-next">Potential <b>${potentialLabel(potentialStage())}</b> powers the bar</span>
+      <span class="upg-btns">
+        <button type="button" class="btn btn-buy" onclick="claimTppb(false)" ${full ? '' : 'disabled'}>Claim</button>
+      </span>
+    </div>
+    <p class="booster-hint">Click the bar to push it while it fills — a full bar pays out Tokens when you claim it.</p>
+  </section>`;
+}
+
+function tabTetration() {
+  return `${pageHead('dice-d20', 'Tetration Tokens', 'The ladder has no ceiling now — and every rung of it powers the bar.')}
+  <section class="hero layer-tetra">
+    <p class="hero-label">Tetration Tokens</p>
+    <p class="hero-value">${fmt(G.tokens)}</p>
+    <p class="hero-sub">Potential <b>${potentialLabel(potentialStage())}</b> · Tetrations <b>${fmt(G.tetration)}</b> · all layers <b>${fmt(layerBoost())}×</b></p>
+  </section>
+  ${tppbCard()}
+  ${tetrateCard()}
+  ${upgradeSection('tppb', G.tokens)}
+  ${upgradeSection('tetration', G.tokens)}`;
+}
+
 // ===== TAB CONTENT =====
 function autoLevelCard() {
   if (!G.crystalsUnlocked) return '';
@@ -2600,11 +2859,11 @@ function autoLevelCard() {
   const label = potentialLabel(stage);
   const prog = potentialProgress();
   const pct = Math.round(prog * 100);
-  const nextLabel = stage < FREE_AUTO_MAX_RUNG ? potentialLabel(stage + 1) : '';
+  const nextLabel = potentialLabel(stage + 1);
   const layers = stage >= 9 ? stage - 8 : 0;   // ^^n is n-1 whole layers above the level
   const layerNote = layers > 0 ? ` <span class="autolevel-eta">+${layers} layer${layers === 1 ? '' : 's'} a pass</span>` : '';
-  const progNote = on && stage < FREE_AUTO_MAX_RUNG ? ` <span class="autolevel-eta">${pct}% to ${nextLabel}</span>` : '';
-  const progBar = on && stage < FREE_AUTO_MAX_RUNG ? `<div class="bar autolevel-bar"><i style="width:${Math.max(2, pct)}%"></i></div>` : '';
+  const progNote = on ? ` <span class="autolevel-eta">${pct}% to ${nextLabel}</span>` : '';
+  const progBar = on ? `<div class="bar autolevel-bar"><i style="width:${Math.max(2, pct)}%"></i></div>` : '';
   return `<section class="card autolevel${on ? ' on' : ''}">
     <div class="autolevel-body">
       <h2><i class="fas fa-magic" aria-hidden="true"></i> Free Auto-Level</h2>
@@ -2612,7 +2871,7 @@ function autoLevelCard() {
       <p class="autolevel-meta">Potential <b class="autolevel-pot">${label}</b>${layerNote}${progNote} · granted <b>${fmt(G.freeAutoLevels)}</b> free levels · last pass <b>+${fmt(G.freeAutoLast)}</b></p>
       ${progBar}
       <p class="autolevel-ladder">×4 → ×8 → ×16 → ^2 → ^4 → ^8 → ^x^2 → ^x^4 → ^x^x^2 → ^^2 → ^^3 → …</p>
-      <p class="autolevel-eta">A rung is earned by growing your free levels <b>×${fmt(D(FREE_RUNG_GROWTH))}</b> — never by waiting.</p>
+      <p class="autolevel-eta">A rung is earned by growing your free levels <b>×${fmt(D(FREE_RUNG_GROWTH))}</b> — never by waiting, and there is no ceiling: past ^^23 it keeps going into ^^24, ^^1000, …</p>
     </div>
     <button type="button" class="btn btn-lg autolevel-btn${on ? ' btn-ok' : ''}" aria-pressed="${on}" onclick="toggleFreeAutoLevel()">
       <i class="fas ${on ? 'fa-toggle-on' : 'fa-toggle-off'}" aria-hidden="true"></i> ${on ? 'On' : 'Off'}
@@ -2967,6 +3226,7 @@ function tabHtml() {
   if (activeTab === 'infinity') return tabInfinity();
   if (activeTab === 'eternity') return tabEternity();
   if (activeTab === 'crystals') return tabCrystals();
+  if (activeTab === 'tetration') return tabTetration();
   if (activeTab === 'machines') return tabMachines();
   if (activeTab === 'automator') return tabAutomator();
   if (activeTab === 'achievements') return tabAchievements();
@@ -3136,6 +3396,7 @@ function tick() {
 
   checkAchievements();
   freeAutoLevelTick(now);
+  tppbTick(dt);
   tickAutomator();
 
   if (now - lastRender > 120 && canRefresh()) {
