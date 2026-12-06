@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05060a">
-<title>Hertz Incremental — v0.4.54a</title>
+<title>Hertz Incremental — v0.4.55a</title>
 <script src="pdecimal.js"></script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
@@ -41,15 +41,20 @@ body{
   margin:0;
   font-family:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
   color:var(--text);
-  background:linear-gradient(135deg,var(--g1),var(--g2),var(--g3),var(--g4));
-  background-size:400% 400%;
-  animation:bgShift 26s ease infinite;
+  background-color:var(--g1);
+  background:
+    radial-gradient(ellipse at 14% 10%,var(--glow),transparent 36%),
+    radial-gradient(ellipse at 86% 84%,var(--glow),transparent 42%),
+    linear-gradient(135deg,var(--g1),var(--g2),var(--g3),var(--g4));
+  background-size:145% 145%,145% 145%,400% 400%;
+  background-position:0% 0%,100% 100%,0% 50%;
+  animation:bgShift 32s ease-in-out infinite;
   overflow:hidden;
   -webkit-font-smoothing:antialiased;
   -webkit-tap-highlight-color:transparent;
   transition:color .3s ease;
 }
-@keyframes bgShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes bgShift{0%,100%{background-position:0% 0%,100% 100%,0% 50%}50%{background-position:14% 12%,86% 88%,100% 50%}}
 @keyframes gradShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 @keyframes pulse{0%{box-shadow:0 0 0 0 var(--c,#fff)}70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
 
@@ -715,7 +720,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
     </div>
     <nav class="tabs" id="sidebar-tabs" aria-label="Game sections"></nav>
     <div class="sidebar-foot">
-      <span class="version-chip" id="version-chip">v0.4.54a</span>
+      <span class="version-chip" id="version-chip">v0.4.55a</span>
       <span class="save-note" id="save-note">Autosave on</span>
     </div>
   </aside>
@@ -823,7 +828,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
         Let's go <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="welcome-foot">v0.4.54a · you can reopen this from Settings</p>
+    <p class="welcome-foot">v0.4.55a · you can reopen this from Settings</p>
   </div>
 </div>
 
@@ -832,7 +837,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
 const D = (x) => new Decimal(x);
 const ZERO = D(0);
 const ONE = D(1);
-const VERSION = '0.4.54a';
+const VERSION = '0.4.55a';
 const $ = (id) => document.getElementById(id);
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
@@ -1040,7 +1045,17 @@ const MACHINES = [
 
 const CHANGELOG = [
   {
-    v:VERSION, title:'Tetration Tokens', latest:true, items:[
+    v:VERSION, title:'Tetration Blocks', latest:true, items:[
+      'NEW <b>Tetration Blocks</b>: exchange every <b>10^150 Tetration Tokens</b> for one Block; all complete Blocks can be exchanged at once, with spare Tokens kept',
+      '<b>Re-Tetrate</b> now resets the potential rung and its baseline, so each Tetration must be earned again after rebuilding',
+      'Potential tracks <b>cumulative Free Auto-Level grants since the last Re-Tetrate</b> — manual purchases cannot skip a rung, and time alone still does nothing',
+      'Free Auto-Level keeps growing after the Decimal layer index reaches its floating-point precision limit; extreme Booster names stay compact',
+      'Automator loops resume correctly across yielded bulk commands; interrupted locked-prestige dialogs reopen after loading a save',
+      'The background now has a softer theme-matched glow that drifts slowly behind the glass panels'
+    ]
+  },
+  {
+    v:'0.4.54a', title:'Tetration Tokens', items:[
       'The potential has <b>no ceiling</b> any more — past ^^23 it keeps climbing into ^^24, ^^100, ^^1000 …',
       'NEW layer: <b>Tetration Tokens</b> with <b>25 upgrades</b> — every layer, tokens, bar speed, bar payout and free levels',
       'NEW interactive <b>T.P.P.B</b> (Tetration Powered Progress Bar) with <b>15 upgrades</b> of its own: click it to push it, claim it when it is full',
@@ -1162,8 +1177,8 @@ function makeDefaultState() {
     infinityUnlocked: false, eternityUnlocked: false, crystalsUnlocked: false,
     infinityReq: D("1e308"), infinityTimes: ZERO,
     eternityReq: D("1e308"), eternityTimes: ZERO, crystalTimes: ZERO, boosters: ZERO,
-    freeAutoLevel: false, freeAutoLevels: ZERO, freeAutoLast: ZERO, potentialRung: 0, potentialBase: ZERO,
-    tetrationUnlocked: false, tokens: ZERO, tppbFill: ZERO, tppbClaims: ZERO, tetration: ZERO,
+    freeAutoLevel: false, freeAutoLevels: ZERO, freeAutoLast: ZERO, potentialGains: ZERO, potentialRung: 0, potentialBase: ZERO,
+    tetrationUnlocked: false, tokens: ZERO, tppbFill: ZERO, tppbClaims: ZERO, tetration: ZERO, tetrationBlocks: ZERO,
     machinesUnlocked: false, automatorUnlocked: false,
     infinityDialogShown: false, eternityDialogShown: false,
     achievements: {}, theme: 'black',
@@ -1430,6 +1445,7 @@ const BOOSTER_BLOCKS = 1001;                   // bare greek, then Omega- .. Kil
 const ORDER1 = GREEK_CYCLE * BOOSTER_BLOCKS;   // 24,024 boosters in the first nest
 const BOOSTER_MAX_ORDER = 1000;                // nests run up to KilliOmega1000
 const BOOSTER_NAME_DEPTH = 5;                  // deepest chain we spell out
+const BOOSTER_NAME_MAX_CHARS = 80;              // keep extreme nested labels compact
 const BOOSTER_BASE = 10;                       // first booster costs 10 crystals
 const BOOSTER_MULT = 1.75;                     // each one costs 1.75x the last
 const BOOSTER_POWER = 1.15;                    // and each adds 1.15x to the chain
@@ -1519,8 +1535,9 @@ function boosterNameAt(idx, order, depth) {
 }
 function boosterName(index) {
   const idx = (index instanceof Decimal) ? index : D(index);
-  if (idx.lt(0)) return boosterNameAt(ZERO, 1, 0);
-  return boosterNameAt(idx, boosterOrderOf(idx), 0);
+  const name = idx.lt(0) ? boosterNameAt(ZERO, 1, 0) : boosterNameAt(idx, boosterOrderOf(idx), 0);
+  if (name.length <= BOOSTER_NAME_MAX_CHARS) return name;
+  return name.slice(0, BOOSTER_NAME_MAX_CHARS - 1).replace(/-+$/, '') + '…';
 }
 
 let boosterBoostCache = {key: null, value: ONE};
@@ -1593,7 +1610,7 @@ const FREE_AUTO_PASS_MS = 500;       // one grant every half second
 // The potential is paid for with the levels you are actually handed. A rung
 // costs a share of everything you have earned so far, so the price grows with
 // your stat instead of with the clock.
-const FREE_RUNG_GROWTH = 10000;      // a rung needs your free-level total to be this many times bigger
+const FREE_RUNG_GROWTH = 10000;      // cumulative free grants in this Tetration run must grow this much
 let lastFreeAutoAt = 0;
 
 // The ladder: stage 0..2 multiply, 3..5 exponentiate, 6..8 nested powers,
@@ -1619,17 +1636,13 @@ function potentialStage() {
   return Math.max(0, Math.floor(r));
 }
 
-// Everything the free leveller has ever put into these four layers, right now.
+// Potential-only total: free levels granted since the last Re-Tetrate.
+// The lifetime counter remains in G.freeAutoLevels; manual purchases never count.
 function freeLevelTotal() {
-  let total = ZERO;
-  FREE_AUTO_LAYERS.forEach(type => UPGRADES[type].forEach(u => {
-    const lv = getUpLevel(type, u.id);
-    if (lv.isFinite() && !lv.isNan()) total = total.plus(lv);
-  }));
-  return total;
+  return safeDecimal(G.potentialGains) || ZERO;
 }
 
-// How far the total has grown since the last rung (1 = nothing gained yet).
+// How far cumulative free grants have grown since the last rung (1 = baseline).
 function potentialRatio() {
   const base = G.potentialBase;
   if (!base || !base.gt(0)) return ONE;
@@ -1646,7 +1659,7 @@ function potentialProgress() {
   return Math.max(0, Math.min(1, isFinite(p) ? p : 1));
 }
 
-// A rung is earned by growing the free-level total, never by waiting.
+// A rung is earned by growing cumulative free grants ×10,000, never by waiting.
 function advancePotential() {
   const total = freeLevelTotal();
   if (!G.potentialBase || !G.potentialBase.gt(0)) G.potentialBase = total.max(1);
@@ -1668,7 +1681,45 @@ function safeDecimal(v) {
 // does this exactly, so it keeps working even at heights where plain powers lose
 // all precision and hand back the very same number.
 function layerUp(v, n) {
-  return safeDecimal(v.layeradd10(Math.max(1, n | 0))) || v;
+  const requested = Number(n);
+  const steps = Number.isFinite(requested) ? Math.max(1, Math.floor(requested)) : 1;
+  let grown = safeDecimal(v.layeradd10(steps));
+  if (grown && grown.gt(v)) return grown;
+
+  // Decimal stores tower height in a JS Number. Once a layer is larger than the
+  // integer precision of that Number, adding one can normalize straight back to v.
+  // Jump by at least two local ULPs so the stored height actually advances.
+  const layer = Number(v.layer);
+  if (Number.isFinite(layer) && layer > 0) {
+    const layerStep = Math.max(1, Math.ceil(Math.abs(layer) * Number.EPSILON * 2));
+    grown = safeDecimal(v.layeradd10(layerStep));
+    if (grown && grown.gt(v)) return grown;
+
+    // Near the Decimal layer ceiling, represent the next value as a tetration
+    // whose height itself is larger than this layer count.
+    try {
+      const nextHeight = D(layer).layeradd10(1);
+      const tower = safeDecimal(D(10).tetrate(nextHeight));
+      if (tower && tower.gt(v)) return tower;
+    } catch (e) { /* the original finite value remains a safe fallback */ }
+  }
+
+  // Extended pentation values have a separate height field; move to the next
+  // representable pentation height when ordinary layer steps no longer apply.
+  if (v.overflowed && v.overflowed() && v.pentationHeight) {
+    const height = v.pentationHeight().toNumber();
+    if (Number.isFinite(height) && height > 0) {
+      const heightStep = Math.max(1, Math.ceil(Math.abs(height) * Number.EPSILON * 2));
+      const nextHeight = height + heightStep;
+      if (Number.isFinite(nextHeight) && nextHeight > height) {
+        try {
+          const pentation = safeDecimal(D(10).pentate(nextHeight, 1));
+          if (pentation && pentation.gt(v)) return pentation;
+        } catch (e) { /* keep searching for a safe, greater representation */ }
+      }
+    }
+  }
+  return v;
 }
 
 // Real growth if the maths survives, otherwise a whole extra layer. Never return
@@ -1720,6 +1771,7 @@ function freeAutoLevelTick(now) {
   });
   if (gained.gt(0)) {
     G.freeAutoLevels = G.freeAutoLevels.plus(gained);
+    G.potentialGains = (safeDecimal(G.potentialGains) || ZERO).plus(gained);
     G.freeAutoLast = gained;
     advancePotential();
   }
@@ -2294,7 +2346,7 @@ function evalCondition(res, op, val) {
   return false;
 }
 
-function execCommand(parsed) {
+function execCommand(parsed, path = 'root') {
   if (!parsed) return true;
   if (parsed.type === 'unknown') { autoLog(`Unknown: ${parsed.line}`, 'error'); return true; }
   if (parsed.type === 'buy') { buyUp(parsed.layer, parsed.id); autoLog(`Bought ${parsed.layer} #${parsed.id}`, 'success'); return true; }
@@ -2353,23 +2405,42 @@ function execCommand(parsed) {
   if (parsed.type === 'print') { autoLog(parsed.msg, 'info'); return true; }
   if (parsed.type === 'stop') { stopAutomator(); return false; }
   if (parsed.type === 'if') {
-    if (evalCondition(parsed.resource, parsed.op, parsed.value)) {
-      return execCommand(parseAutoLine(parsed.sub));
-    }
-    return true;
+    const key = `${autoPC}:${path}:if:${parsed.resource}:${parsed.op}:${parsed.value}:${parsed.sub}`;
+    const resume = !!autoCommandProgress[key];
+    if (!resume && !evalCondition(parsed.resource, parsed.op, parsed.value)) return true;
+    const complete = execCommand(parseAutoLine(parsed.sub), path + '/if');
+    if (!complete) autoCommandProgress[key] = true;
+    else delete autoCommandProgress[key];
+    return complete;
   }
   if (parsed.type === 'loop') {
-    for (let i = 0; i < Math.min(parsed.count, 10000); i++) {
-      if (!execCommand(parseAutoLine(parsed.sub))) return false;
+    const limit = Math.max(0, Math.min(Number(parsed.count) || 0, 10000));
+    const key = `${autoPC}:${path}:loop:${parsed.count}:${parsed.sub}`;
+    const state = autoCommandProgress[key] || {iteration:0};
+    while (state.iteration < limit) {
+      if (!execCommand(parseAutoLine(parsed.sub), path + '/loop')) {
+        autoCommandProgress[key] = state;
+        return false;
+      }
+      state.iteration++;
     }
+    delete autoCommandProgress[key];
     return true;
   }
   if (parsed.type === 'while') {
-    let iter = 0;
-    while (evalCondition(parsed.resource, parsed.op, parsed.value) && iter < 10000) {
-      if (!execCommand(parseAutoLine(parsed.sub))) return false;
-      iter++;
+    const key = `${autoPC}:${path}:while:${parsed.resource}:${parsed.op}:${parsed.value}:${parsed.sub}`;
+    const state = autoCommandProgress[key] || {iteration:0,waiting:false};
+    while (state.iteration < 10000) {
+      if (!state.waiting && !evalCondition(parsed.resource, parsed.op, parsed.value)) break;
+      state.waiting = true;
+      if (!execCommand(parseAutoLine(parsed.sub), path + '/while')) {
+        autoCommandProgress[key] = state;
+        return false;
+      }
+      state.waiting = false;
+      state.iteration++;
     }
+    delete autoCommandProgress[key];
     return true;
   }
   if (parsed.type === 'wait') return true; // handled by the interval
@@ -2380,6 +2451,7 @@ let autoLines = [];
 let autoPC = 0;
 let autoWaitUntil = 0;
 let bulkAutoState = null;
+let autoCommandProgress = Object.create(null);
 
 function startAutomator() {
   const editor = $('auto-editor');
@@ -2388,6 +2460,7 @@ function startAutomator() {
   autoPC = 0;
   autoWaitUntil = 0;
   bulkAutoState = null;
+  autoCommandProgress = Object.create(null);
   automatorRunning = true;
   autoConsole = [];
   autoLog('Automator started', 'success');
@@ -2397,6 +2470,7 @@ function startAutomator() {
 function stopAutomator() {
   automatorRunning = false;
   bulkAutoState = null;
+  autoCommandProgress = Object.create(null);
   autoLog('Automator stopped', 'warn');
   updateAutomator();
 }
@@ -2457,6 +2531,10 @@ function sanitizeState() {
     if (broken(G.ups[key])) G.ups[key] = ZERO;
   }
   G.potentialRung = Number.isFinite(Number(G.potentialRung)) ? Number(G.potentialRung) : 0;
+  // Dialogs are transient UI; if a prestige is still locked after load, let it
+  // open again instead of preserving a stale 'already shown' flag.
+  if (!G.infinityUnlocked) G.infinityDialogShown = false;
+  if (!G.eternityUnlocked) G.eternityDialogShown = false;
   return G;
 }
 
@@ -2480,6 +2558,19 @@ function loadSaveData(data) {
         next[key] = !!p[key];
       } else {
         next[key] = p[key];
+      }
+    }
+    // Older saves used the lifetime free-level counter as the potential source.
+    // Migrate that value once; legacy saves that already Re-Tetrated start a clean
+    // potential cycle so the old non-resetting gate cannot grant Tetrations freely.
+    if (!Object.prototype.hasOwnProperty.call(p, 'potentialGains')) {
+      if (next.tetration && next.tetration.gt(0)) {
+        next.potentialGains = ZERO;
+        next.potentialRung = 0;
+        next.potentialBase = ZERO;
+      } else {
+        next.potentialGains = next.freeAutoLevels;
+        next.potentialBase = next.potentialGains.max(1);
       }
     }
     G = next;
@@ -2674,6 +2765,7 @@ function goalHtml() {
 const TPPB_UNLOCK_STAGE = 9;      // potential ^^2 opens the layer
 const TETRATE_STAGE_REQ = 12;     // ^^5 is needed to re-tetrate
 const TPPB_BASE_RATE = D(1);      // % per second before upgrades
+const TETRATION_BLOCK_COST = D('1e150');
 
 // Every Tetration you own multiplies everything, everywhere.
 function tetrationBoost() {
@@ -2734,6 +2826,31 @@ function tppbFull() {
   return G.tppbFill.gte(tppbCapacity());
 }
 
+function tetrationBlockGain() {
+  const tokens = safeDecimal(G.tokens) || ZERO;
+  return safeDecimal(tokens.div(TETRATION_BLOCK_COST).floor()) || ZERO;
+}
+
+function exchangeTetrationBlocks() {
+  const count = tetrationBlockGain();
+  if (!count.gte(1)) {
+    toast('Each Tetration Block costs 10^150 Tetration Tokens', 'error');
+    return ZERO;
+  }
+  const spent = safeDecimal(count.times(TETRATION_BLOCK_COST));
+  const remaining = spent ? safeDecimal(G.tokens.minus(spent).max(0)) : null;
+  const totalBlocks = safeDecimal(G.tetrationBlocks.plus(count));
+  if (!spent || spent.gt(G.tokens) || !remaining || !totalBlocks) {
+    toast('Could not exchange Tokens safely', 'error');
+    return ZERO;
+  }
+  G.tokens = remaining;
+  G.tetrationBlocks = totalBlocks;
+  toast(`+${fmt(count)} Tetration Block${count.eq(1) ? '' : 's'}`, 'success');
+  render(true);
+  return count;
+}
+
 function claimTppb(auto) {
   if (!G.tetrationUnlocked) return ZERO;
   if (!tppbFull()) {
@@ -2791,6 +2908,10 @@ function doTetrate() {
   if (potentialStage() < TETRATE_STAGE_REQ) return;
   G.tetration = G.tetration.plus(1);
   resetBelowTetration();
+  G.potentialGains = ZERO;
+  G.potentialRung = 0;
+  G.potentialBase = ZERO;
+  G.freeAutoLast = ZERO;
   toast(`Re-Tetrated — Tetration ${fmt(G.tetration)}, everything ×10`, 'success');
   render(true);
 }
@@ -2803,11 +2924,33 @@ function tetrateCard() {
       <h2 class="grad-crystal"><i class="fas fa-dice-d20" aria-hidden="true"></i> Re-Tetrate</h2>
       <p>Wipes Hz, Volume, Speakers, Infinity, Eternity, Crystals and every upgrade below — <b>Free Auto-Level stays exactly as it is</b>, and so do your Tokens.</p>
       <p>Each Re-Tetrate grants <b>+1 Tetration</b>: ×10 to every layer and ×10 to the T.P.P.B.</p>
+      <p>After Re-Tetrating, potential restarts at <b>×4</b> and must be rebuilt before the next one.</p>
       <p>Needs potential <b>^^${TETRATE_STAGE_REQ - 7}</b> · you are at <b>${potentialLabel(stage)}</b> (${fmt(G.tetration)} so far)</p>
     </div>
     <button type="button" class="btn btn-lg btn-layer-grad" onclick="doTetrate()" ${ready ? '' : 'disabled'}>
       <i class="fas fa-dice-d20" aria-hidden="true"></i> ${ready ? 'Re-Tetrate' : 'Locked'}
     </button>
+  </section>`;
+}
+
+function tetrationBlockCard() {
+  const available = tetrationBlockGain();
+  const canExchange = available.gte(1);
+  const plural = available.eq(1) ? '' : 's';
+  return `<section class="card tppb-card layer-tetra tetration-block-card">
+    <div class="section-head">
+      <h2 class="section-title"><i class="fas fa-cubes" aria-hidden="true"></i> Tetration Blocks</h2>
+      <span class="booster-badge">${fmt(G.tetrationBlocks)} owned</span>
+    </div>
+    <p class="booster-label">One Block per 10^150 Tetration Tokens</p>
+    <p class="booster-meta">Exchange every complete block at once; any leftover Tokens stay in your wallet.</p>
+    <div class="booster-buy">
+      <span class="booster-next">Available: <b>${fmt(available)}</b> Block${plural}</span>
+      <span class="upg-btns">
+        <button type="button" class="btn btn-buy" onclick="exchangeTetrationBlocks()" ${canExchange ? '' : 'disabled'}>${canExchange ? `Exchange ${fmt(available)} Block${plural}` : 'Need 10^150 Tokens'}</button>
+      </span>
+    </div>
+    <p class="booster-hint">Blocks are saved and preserved through Re-Tetration; they are reserved for future block-powered upgrades.</p>
   </section>`;
 }
 
@@ -2843,9 +2986,10 @@ function tabTetration() {
   <section class="hero layer-tetra">
     <p class="hero-label">Tetration Tokens</p>
     <p class="hero-value">${fmt(G.tokens)}</p>
-    <p class="hero-sub">Potential <b>${potentialLabel(potentialStage())}</b> · Tetrations <b>${fmt(G.tetration)}</b> · all layers <b>${fmt(layerBoost())}×</b></p>
+    <p class="hero-sub">Potential <b>${potentialLabel(potentialStage())}</b> · Tetrations <b>${fmt(G.tetration)}</b> · Blocks <b>${fmt(G.tetrationBlocks)}</b> · all layers <b>${fmt(layerBoost())}×</b></p>
   </section>
   ${tppbCard()}
+  ${tetrationBlockCard()}
   ${tetrateCard()}
   ${upgradeSection('tppb', G.tokens)}
   ${upgradeSection('tetration', G.tokens)}`;
@@ -2871,7 +3015,7 @@ function autoLevelCard() {
       <p class="autolevel-meta">Potential <b class="autolevel-pot">${label}</b>${layerNote}${progNote} · granted <b>${fmt(G.freeAutoLevels)}</b> free levels · last pass <b>+${fmt(G.freeAutoLast)}</b></p>
       ${progBar}
       <p class="autolevel-ladder">×4 → ×8 → ×16 → ^2 → ^4 → ^8 → ^x^2 → ^x^4 → ^x^x^2 → ^^2 → ^^3 → …</p>
-      <p class="autolevel-eta">A rung is earned by growing your free levels <b>×${fmt(D(FREE_RUNG_GROWTH))}</b> — never by waiting, and there is no ceiling: past ^^23 it keeps going into ^^24, ^^1000, …</p>
+      <p class="autolevel-eta">A rung needs your Free Auto-Level grants to grow <b>×${fmt(D(FREE_RUNG_GROWTH))}</b> since the last Re-Tetrate — manual buys and waiting do not count, and there is no ceiling: past ^^23 it keeps going into ^^24, ^^1000, …</p>
     </div>
     <button type="button" class="btn btn-lg autolevel-btn${on ? ' btn-ok' : ''}" aria-pressed="${on}" onclick="toggleFreeAutoLevel()">
       <i class="fas ${on ? 'fa-toggle-on' : 'fa-toggle-off'}" aria-hidden="true"></i> ${on ? 'On' : 'Off'}
