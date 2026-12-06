@@ -10,6 +10,12 @@ get eternity
 get eternity upgrade  
 automate stuff  
 and thats it for all.
+# 0.4.53.5a - Potential From Gains
+## MAIN IMPROVEMENTS
+the potential now climbs on what you gain instead of a 5-second timer
+every rung needs your total free levels to grow x10,000
+the card shows a progress bar to the next rung instead of a countdown
+idle time alone moves the ladder nowhere
 # 0.4.53.4a - Crystal Booster Crash Fix
 ## MAIN IMPROVEMENTS
 fixed Buy Max on the crystal element crashing the Sound Crystals layer
@@ -69,6 +75,7 @@ done
 0.4.53.2a: no level ceiling, power rungs actually do something (Now done!)  
 0.4.53.3a: tetration rungs add real layers so ^^2 / ^^3 / ^^4 never freeze (Now done!)  
 0.4.53.4a: Buy Max on crystal element no longer crashes the layer (Now done!)  
+0.4.53.5a: potential climbs from gains, not time (Now done!)  
 0.4.6a: Layer breaking..?  
 0.4.7a: Superlayers (after tiers) and many more  
 0.4.8a: Supertiers (what) and many more  

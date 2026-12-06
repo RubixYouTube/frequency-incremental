@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05060a">
-<title>Hertz Incremental — v0.4.53.4a</title>
+<title>Hertz Incremental — v0.4.53.5a</title>
 <script src="pdecimal.js"></script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
@@ -444,6 +444,7 @@ details.doc[open]>summary::after{transform:rotate(180deg)}
 .autolevel-meta{margin-top:8px !important;font-size:.76rem !important}
 .autolevel-pot{color:var(--accent);font-size:.92rem}
 .autolevel-eta{opacity:.7;font-weight:500}
+.autolevel-bar{margin-top:8px}
 .autolevel-ladder{
   margin-top:6px !important;font-size:.72rem !important;letter-spacing:.02em;
   color:var(--dim);opacity:.75;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -698,7 +699,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
     </div>
     <nav class="tabs" id="sidebar-tabs" aria-label="Game sections"></nav>
     <div class="sidebar-foot">
-      <span class="version-chip" id="version-chip">v0.4.53.4a</span>
+      <span class="version-chip" id="version-chip">v0.4.53.5a</span>
       <span class="save-note" id="save-note">Autosave on</span>
     </div>
   </aside>
@@ -806,7 +807,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
         Let's go <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="welcome-foot">v0.4.53.4a · you can reopen this from Settings</p>
+    <p class="welcome-foot">v0.4.53.5a · you can reopen this from Settings</p>
   </div>
 </div>
 
@@ -815,7 +816,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
 const D = (x) => new Decimal(x);
 const ZERO = D(0);
 const ONE = D(1);
-const VERSION = '0.4.53.4a';
+const VERSION = '0.4.53.5a';
 const $ = (id) => document.getElementById(id);
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
@@ -974,7 +975,15 @@ const MACHINES = [
 
 const CHANGELOG = [
   {
-    v:VERSION, title:'Crystal Booster Crash Fix', latest:true, items:[
+    v:VERSION, title:'Potential From Gains', latest:true, items:[
+      'The potential no longer climbs on a 5-second timer — it climbs on what you actually gain',
+      'Every rung needs your total free levels to grow <b>×10,000</b>, so a burst of big gains earns rungs fast and a stalled game earns none',
+      'The card now shows a progress bar to the next rung instead of a countdown',
+      'Idle time alone moves the ladder nowhere: with Free Auto-Level off, the potential sits still'
+    ]
+  },
+  {
+    v:'0.4.53.4a', title:'Crystal Booster Crash Fix', items:[
       'Fixed <b>Buy Max</b> on the crystal element crashing the Sound Crystals layer',
       'Cause: at wild Booster counts the name builder handed NaN back to itself and recursed until the stack blew — the whole tab went down with it',
       'The name builder, its power labels and the Greek numerals now stop safely, so a huge Booster count just shows a short name',
@@ -1079,7 +1088,7 @@ function makeDefaultState() {
     infinityUnlocked: false, eternityUnlocked: false, crystalsUnlocked: false,
     infinityReq: D("1e308"), infinityTimes: ZERO,
     eternityReq: D("1e308"), eternityTimes: ZERO, crystalTimes: ZERO, boosters: ZERO,
-    freeAutoLevel: false, freeAutoLevels: ZERO, freeAutoLast: ZERO, potentialRung: 0,
+    freeAutoLevel: false, freeAutoLevels: ZERO, freeAutoLast: ZERO, potentialRung: 0, potentialBase: ZERO,
     machinesUnlocked: false, automatorUnlocked: false,
     infinityDialogShown: false, eternityDialogShown: false,
     achievements: {}, theme: 'black',
@@ -1506,10 +1515,12 @@ const FREE_AUTO_LAYERS = ['hz', 'volume', 'speaker', 'infinity'];
 // No level ceiling: a power rung applied to a capped level looks like it does
 // nothing, so levels are only held back when a number literally overflows.
 const FREE_AUTO_PASS_MS = 500;       // one grant every half second
-const FREE_AUTO_RUNG_MS = 5000;      // the potential climbs one rung every 5s
 const FREE_AUTO_MAX_RUNG = 30;
+// The potential is paid for with the levels you are actually handed. A rung
+// costs a share of everything you have earned so far, so the price grows with
+// your stat instead of with the clock.
+const FREE_RUNG_GROWTH = 10000;      // a rung needs your free-level total to be this many times bigger
 let lastFreeAutoAt = 0;
-let lastRungAt = 0;
 
 // The ladder: stage 0..2 multiply, 3..5 exponentiate, 6..8 nested powers,
 // 9+ tetration (x^^2, x^^3, ...).
@@ -1526,27 +1537,55 @@ function potentialLabel(stage) {
   return '^^' + (stage - 7);
 }
 
-// The potential climbs one rung every FREE_AUTO_RUNG_MS while it runs:
-// ×4 for the first 5s, then ×8, ×16, ^2, ^4 ... all the way into tetration.
+// Potential advances on what you gain, never on a clock: banked free levels are
+// spent on rungs, and the price climbs 250, 12.5k, 625k, ... (x50 each time).
 function potentialStage() {
   const r = Number(G.potentialRung);
   if (!isFinite(r)) return 0;
   return Math.max(0, Math.min(FREE_AUTO_MAX_RUNG, r));
 }
 
-function potentialEta(now) {
-  if (!G.freeAutoLevel || !lastRungAt) return 0;
-  return Math.max(0, Math.ceil((FREE_AUTO_RUNG_MS - (now - lastRungAt)) / 1000));
+// Everything the free leveller has ever put into these four layers, right now.
+function freeLevelTotal() {
+  let total = ZERO;
+  FREE_AUTO_LAYERS.forEach(type => UPGRADES[type].forEach(u => {
+    const lv = getUpLevel(type, u.id);
+    if (lv.isFinite() && !lv.isNan()) total = total.plus(lv);
+  }));
+  return total;
 }
 
-function advancePotential(now) {
-  if (potentialStage() >= FREE_AUTO_MAX_RUNG) return;
-  if (!lastRungAt) { lastRungAt = now; return; }
-  if (now - lastRungAt < FREE_AUTO_RUNG_MS) return;
-  lastRungAt = now;
-  G.potentialRung = Math.min(FREE_AUTO_MAX_RUNG, (Number(G.potentialRung) || 0) + 1);
-  toast(`Potential → ${potentialLabel(G.potentialRung)}`, 'success');
+// How far the total has grown since the last rung (1 = nothing gained yet).
+function potentialRatio() {
+  const base = G.potentialBase;
+  if (!base || !base.gt(0)) return ONE;
+  const total = freeLevelTotal();
+  const r = safeDecimal(total.div(base));
+  return r && r.gt(0) ? r : ONE;
+}
+
+// 0..1 progress toward the next rung, straight from the banked free levels.
+function potentialProgress() {
+  if (potentialStage() >= FREE_AUTO_MAX_RUNG) return 1;
+  const r = potentialRatio();
+  if (!r.isFinite() || r.isNan()) return 1;
+  const p = Math.log(Math.max(1, r.toNumber())) / Math.log(FREE_RUNG_GROWTH);
+  return Math.max(0, Math.min(1, isFinite(p) ? p : 1));
+}
+
+// A rung is earned by growing the free-level total, never by waiting.
+function advancePotential() {
+  if (potentialStage() >= FREE_AUTO_MAX_RUNG) return 0;
+  const total = freeLevelTotal();
+  if (!G.potentialBase || !G.potentialBase.gt(0)) G.potentialBase = total.max(1);
+  const ratio = potentialRatio();
+  if (!ratio.isFinite() || ratio.isNan() || ratio.lt(FREE_RUNG_GROWTH)) return 0;
+
+  G.potentialBase = total.max(1);
+  G.potentialRung = potentialStage() + 1;
+  toast(`Potential → ${potentialLabel(potentialStage())}`, 'success');
   render(true);
+  return 1;
 }
 
 function safeDecimal(v) {
@@ -1582,7 +1621,6 @@ function potentialGain(base, stage) {
 
 function freeAutoLevelTick(now) {
   if (!G.crystalsUnlocked || !G.freeAutoLevel) return ZERO;
-  advancePotential(now);
   if (now - lastFreeAutoAt < FREE_AUTO_PASS_MS) return ZERO;
   lastFreeAutoAt = now;
 
@@ -1608,6 +1646,7 @@ function freeAutoLevelTick(now) {
   if (gained.gt(0)) {
     G.freeAutoLevels = G.freeAutoLevels.plus(gained);
     G.freeAutoLast = gained;
+    advancePotential();
   }
   return gained;
 }
@@ -1616,7 +1655,6 @@ function toggleFreeAutoLevel() {
   if (!G.crystalsUnlocked) return;
   G.freeAutoLevel = !G.freeAutoLevel;
   lastFreeAutoAt = 0;
-  lastRungAt = 0;
   toast(G.freeAutoLevel ? 'Free Auto-Level on' : 'Free Auto-Level off', G.freeAutoLevel ? 'success' : 'info');
   render(true);
 }
@@ -2560,15 +2598,21 @@ function autoLevelCard() {
   const on = !!G.freeAutoLevel;
   const stage = potentialStage();
   const label = potentialLabel(stage);
-  const eta = potentialEta(Date.now());
+  const prog = potentialProgress();
+  const pct = Math.round(prog * 100);
+  const nextLabel = stage < FREE_AUTO_MAX_RUNG ? potentialLabel(stage + 1) : '';
   const layers = stage >= 9 ? stage - 8 : 0;   // ^^n is n-1 whole layers above the level
   const layerNote = layers > 0 ? ` <span class="autolevel-eta">+${layers} layer${layers === 1 ? '' : 's'} a pass</span>` : '';
+  const progNote = on && stage < FREE_AUTO_MAX_RUNG ? ` <span class="autolevel-eta">${pct}% to ${nextLabel}</span>` : '';
+  const progBar = on && stage < FREE_AUTO_MAX_RUNG ? `<div class="bar autolevel-bar"><i style="width:${Math.max(2, pct)}%"></i></div>` : '';
   return `<section class="card autolevel${on ? ' on' : ''}">
     <div class="autolevel-body">
       <h2><i class="fas fa-magic" aria-hidden="true"></i> Free Auto-Level</h2>
       <p>Hz, Volume, Speaker and Infinity upgrades level themselves — <b>for free</b>. Nothing is spent, so your Hz, Volume, Speakers and Infinity never go down. Eternity and Sound Crystal upgrades are left alone.</p>
-      <p class="autolevel-meta">Potential <b class="autolevel-pot">${label}</b>${layerNote}${on && eta > 0 && stage < 30 ? ` <span class="autolevel-eta">(next in ${eta}s)</span>` : ''} · granted <b>${fmt(G.freeAutoLevels)}</b> free levels · last pass <b>+${fmt(G.freeAutoLast)}</b></p>
+      <p class="autolevel-meta">Potential <b class="autolevel-pot">${label}</b>${layerNote}${progNote} · granted <b>${fmt(G.freeAutoLevels)}</b> free levels · last pass <b>+${fmt(G.freeAutoLast)}</b></p>
+      ${progBar}
       <p class="autolevel-ladder">×4 → ×8 → ×16 → ^2 → ^4 → ^8 → ^x^2 → ^x^4 → ^x^x^2 → ^^2 → ^^3 → …</p>
+      <p class="autolevel-eta">A rung is earned by growing your free levels <b>×${fmt(D(FREE_RUNG_GROWTH))}</b> — never by waiting.</p>
     </div>
     <button type="button" class="btn btn-lg autolevel-btn${on ? ' btn-ok' : ''}" aria-pressed="${on}" onclick="toggleFreeAutoLevel()">
       <i class="fas ${on ? 'fa-toggle-on' : 'fa-toggle-off'}" aria-hidden="true"></i> ${on ? 'On' : 'Off'}
