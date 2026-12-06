@@ -1,4 +1,16 @@
 i fixed it. (now the library is extended to 10^^^1.79e308)
+# 0.4.55a - Tetration Blocks
+## MAIN IMPROVEMENTS
+Tetration Blocks: exchange every 10^150 Tetration Tokens for 1 Block; exchange all complete Blocks at once and keep the remainder
+Tetration Blocks are saved, displayed on the Tetration tab, and survive Re-Tetration
+Re-Tetrate now resets the potential rung and its per-run baseline, so another Tetration must be earned after rebuilding
+Potential progress uses cumulative Free Auto-Level grants since the last Re-Tetrate; manual upgrade purchases cannot skip rungs
+Free Auto-Level uses adaptive layer steps when Decimal's floating-point tower-height precision would otherwise stall growth
+Extreme Crystal Booster labels are shortened safely so nested names cannot sprawl or recurse forever
+HzScript loop/while commands resume correctly when a nested bulk command yields across ticks
+A locked Infinity/Eternity dialog can be reopened after a save/load interruption
+The animated background has slow, theme-matched glow blooms behind the glass panels
+
 # How it works
 Start your HZ Gain.  
 reach 1M Hz to get volume.  
@@ -84,6 +96,7 @@ done
 0.4.53.4a: Buy Max on crystal element no longer crashes the layer (Now done!)  
 0.4.53.5a: potential climbs from gains, not time (Now done!)  
 0.4.54a: unlimited potential + Tetration Tokens + T.P.P.B (Now done!)  
+0.4.55a: Tetration Blocks (1 per 10^150 Tokens), review fixes and a softer themed background (Now done!)
 0.4.6a: Layer breaking..?  
 0.4.7a: Superlayers (after tiers) and many more  
 0.4.8a: Supertiers (what) and many more  
