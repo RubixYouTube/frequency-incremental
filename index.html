@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05060a">
-<title>Hertz Incremental — v0.4.55a</title>
+<title>Hertz Incremental — v0.4.55.1a</title>
 <script src="pdecimal.js"></script>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
@@ -155,6 +155,8 @@ body.theme-white .layer-rainbow{--c:#be185d;--on-c:#fff}
 body.theme-white .layer-crystal{--c:#4a7c8f;--c2:#5f8194;--on-c:#fff}
 .layer-tetra{--c:#a78bfa;--c2:#22d3ee;--on-c:#12061f}
 body.theme-white .layer-tetra{--c:#6d28d9;--c2:#0e7490;--on-c:#fff}
+.layer-block{--c:#f59e0b;--c2:#fb7185;--on-c:#241006}
+body.theme-white .layer-block{--c:#b45309;--c2:#be123c;--on-c:#fff}
 
 /* T.P.P.B */
 .tppb{position:relative;height:34px;border-radius:10px;overflow:hidden;background:var(--surface-2);
@@ -720,7 +722,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
     </div>
     <nav class="tabs" id="sidebar-tabs" aria-label="Game sections"></nav>
     <div class="sidebar-foot">
-      <span class="version-chip" id="version-chip">v0.4.55a</span>
+      <span class="version-chip" id="version-chip">v0.4.55.1a</span>
       <span class="save-note" id="save-note">Autosave on</span>
     </div>
   </aside>
@@ -828,7 +830,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
         Let's go <i class="fas fa-arrow-right" aria-hidden="true"></i>
       </button>
     </div>
-    <p class="welcome-foot">v0.4.55a · you can reopen this from Settings</p>
+    <p class="welcome-foot">v0.4.55.1a · you can reopen this from Settings</p>
   </div>
 </div>
 
@@ -837,7 +839,7 @@ body.theme-white .dialog-text.grad-et{background-image:linear-gradient(90deg,#15
 const D = (x) => new Decimal(x);
 const ZERO = D(0);
 const ONE = D(1);
-const VERSION = '0.4.55a';
+const VERSION = '0.4.55.1a';
 const $ = (id) => document.getElementById(id);
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 
@@ -979,6 +981,31 @@ UPGRADES.tppb = (() => {
   return out;
 })();
 
+// ===== TETRATION BLOCK UPGRADES (20) =====
+// Blocks form their own layer; upgrades spend available Blocks without losing
+// the permanent potential-requirement reduction from Blocks already earned.
+UPGRADES.block = (() => {
+  const families = [
+    {kind:'all',   label:'Block Resonance', icon:'layer-group',    base:1},
+    {kind:'token', label:'Token Forge',     icon:'coins',          base:2},
+    {kind:'bar',   label:'Progress Drive',  icon:'tachometer-alt', base:3},
+    {kind:'free',  label:'Potential Loom',  icon:'magic',          base:5}
+  ];
+  const names = ['Seed', 'Core', 'Pulse', 'Cascade', 'Singularity'];
+  const values = [2, 3, 5, 10, 25];
+  const out = [];
+  let id = 1;
+  families.forEach(f => values.forEach((value, i) => {
+    out.push({
+      id: id++, name: `${names[i]} ${f.label}`,
+      desc: `${f.label} ×${value} per level`,
+      base: f.base * (i + 1), mult: 12, icon: f.icon,
+      color: 'block', kind: f.kind, val: value
+    });
+  }));
+  return out;
+})();
+
 // Layer groups used by the bulk "Buy Max All … Layers" buttons.
 const BASE_LAYERS = ['hz', 'volume', 'speaker'];
 const PRESTIGE_LAYERS = ['infinity', 'eternity', 'crystal'];
@@ -1014,6 +1041,7 @@ const TABS = [
   {id:'eternity',name:'Eternity',icon:'hourglass-half',layer:'green',hidden:()=>!G.eternityUnlocked},
   {id:'crystals',name:'Crystals',icon:'gem',layer:'crystal',hidden:()=>!G.crystalsUnlocked},
   {id:'tetration',name:'Tetration',icon:'dice-d20',layer:'tetra',hidden:()=>!G.tetrationUnlocked},
+  {id:'blocks',name:'Tetration Blocks',icon:'cubes',layer:'block',hidden:()=>!G.tetrationBlocksUnlocked},
   {id:'machines',name:'Machines',icon:'cogs',layer:'purple',hidden:()=>!G.machinesUnlocked},
   {id:'automator',name:'Automator',icon:'code',layer:'blue',hidden:()=>!G.automatorUnlocked},
   {id:'achievements',name:'Achievements',icon:'trophy',layer:'green'},
@@ -1045,8 +1073,10 @@ const MACHINES = [
 
 const CHANGELOG = [
   {
-    v:VERSION, title:'Tetration Blocks', latest:true, items:[
-      'NEW <b>Tetration Blocks</b>: exchange every <b>10^150 Tetration Tokens</b> for one Block; all complete Blocks can be exchanged at once, with spare Tokens kept',
+    v:VERSION, title:'Tetration Block Layer', latest:true, items:[
+      'Tetration Blocks are now their own <b>prestige layer</b> with a dedicated tab and <b>20 upgrades</b> bought with Blocks',
+      'Every lifetime Block reduces the Free Auto-Level requirement per potential rung: ×10,000 ÷ (Blocks earned + 1), down to ×2',
+      'Exchange every complete <b>10^150 Tetration Token</b> lot for one Block; spending Blocks on upgrades does not undo their permanent rung reduction',
       '<b>Re-Tetrate</b> now resets the potential rung and its baseline, so each Tetration must be earned again after rebuilding',
       'Potential tracks <b>cumulative Free Auto-Level grants since the last Re-Tetrate</b> — manual purchases cannot skip a rung, and time alone still does nothing',
       'Free Auto-Level keeps growing after the Decimal layer index reaches its floating-point precision limit; extreme Booster names stay compact',
@@ -1178,7 +1208,8 @@ function makeDefaultState() {
     infinityReq: D("1e308"), infinityTimes: ZERO,
     eternityReq: D("1e308"), eternityTimes: ZERO, crystalTimes: ZERO, boosters: ZERO,
     freeAutoLevel: false, freeAutoLevels: ZERO, freeAutoLast: ZERO, potentialGains: ZERO, potentialRung: 0, potentialBase: ZERO,
-    tetrationUnlocked: false, tokens: ZERO, tppbFill: ZERO, tppbClaims: ZERO, tetration: ZERO, tetrationBlocks: ZERO,
+    tetrationUnlocked: false, tokens: ZERO, tppbFill: ZERO, tppbClaims: ZERO, tetration: ZERO,
+    tetrationBlocksUnlocked: false, tetrationBlocks: ZERO, tetrationBlocksEarned: ZERO,
     machinesUnlocked: false, automatorUnlocked: false,
     infinityDialogShown: false, eternityDialogShown: false,
     achievements: {}, theme: 'black',
@@ -1610,7 +1641,7 @@ const FREE_AUTO_PASS_MS = 500;       // one grant every half second
 // The potential is paid for with the levels you are actually handed. A rung
 // costs a share of everything you have earned so far, so the price grows with
 // your stat instead of with the clock.
-const FREE_RUNG_GROWTH = 10000;      // cumulative free grants in this Tetration run must grow this much
+const FREE_RUNG_GROWTH = 10000;      // base growth requirement before Block compression
 let lastFreeAutoAt = 0;
 
 // The ladder: stage 0..2 multiply, 3..5 exponentiate, 6..8 nested powers,
@@ -1642,6 +1673,14 @@ function freeLevelTotal() {
   return safeDecimal(G.potentialGains) || ZERO;
 }
 
+// Every earned Block permanently reduces the growth needed for each rung.
+// The threshold is divided by (lifetime Blocks + 1), with a ×2 floor.
+function potentialRungRequirement() {
+  const earned = safeDecimal(G.tetrationBlocksEarned) || ZERO;
+  const divisor = safeDecimal(earned.plus(1)) || ONE;
+  return safeDecimal(D(FREE_RUNG_GROWTH).div(divisor).max(2)) || D(2);
+}
+
 // How far cumulative free grants have grown since the last rung (1 = baseline).
 function potentialRatio() {
   const base = G.potentialBase;
@@ -1654,17 +1693,23 @@ function potentialRatio() {
 // 0..1 progress toward the next rung, straight from the banked free levels.
 function potentialProgress() {
   const r = potentialRatio();
+  const requirement = potentialRungRequirement();
   if (!r.isFinite() || r.isNan()) return 1;
-  const p = Math.log(Math.max(1, r.toNumber())) / Math.log(FREE_RUNG_GROWTH);
+  const ratioLog = r.log10().toNumber();
+  const requirementLog = requirement.log10().toNumber();
+  if (!isFinite(ratioLog)) return 1;
+  if (!isFinite(requirementLog) || requirementLog <= 0) return r.gt(1) ? 1 : 0;
+  const p = ratioLog / requirementLog;
   return Math.max(0, Math.min(1, isFinite(p) ? p : 1));
 }
 
-// A rung is earned by growing cumulative free grants ×10,000, never by waiting.
+// A rung uses the Block-adjusted cumulative free-grant threshold, never a timer.
 function advancePotential() {
   const total = freeLevelTotal();
   if (!G.potentialBase || !G.potentialBase.gt(0)) G.potentialBase = total.max(1);
   const ratio = potentialRatio();
-  if (!ratio.isFinite() || ratio.isNan() || ratio.lt(FREE_RUNG_GROWTH)) return 0;
+  const requirement = potentialRungRequirement();
+  if (!ratio.isFinite() || ratio.isNan() || ratio.lt(requirement)) return 0;
 
   G.potentialBase = total.max(1);
   G.potentialRung = potentialStage() + 1;
@@ -1759,7 +1804,7 @@ function freeAutoLevelTick(now) {
       // The potential acts on what the upgrade already is: its current level
       // (or whatever a max-buy would add, if that is somehow bigger), never 0.
       const base = lv.max(maxAffordableLevels(u, lv, pool)).max(1);
-      let gain = potentialGain(base, stage).max(base.times(4)).times(ttMult('free'));
+      let gain = potentialGain(base, stage).max(base.times(4)).times(ttMult('free')).times(blockMult('free'));
       if (!safeDecimal(gain)) gain = safeDecimal(base.times(base)) || base;
       const next = safeDecimal(lv.plus(gain)) || lv;   // overflow guard only
       const delta = next.minus(lv);
@@ -1795,6 +1840,7 @@ function getCurrency(type) {
   if (type==='eternity') return G.eternity;
   if (type==='crystal') return G.crystals;
   if (type==='tetration' || type==='tppb') return G.tokens;
+  if (type==='block') return G.tetrationBlocks;
   return ZERO;
 }
 function setCurrency(type, v) {
@@ -1805,6 +1851,7 @@ function setCurrency(type, v) {
   if (type==='eternity') G.eternity = v;
   if (type==='crystal') G.crystals = v;
   if (type==='tetration' || type==='tppb') G.tokens = v;
+  if (type==='block') G.tetrationBlocks = v;
 }
 
 function buyUp(type, id) {
@@ -2319,6 +2366,7 @@ function autoLayerType(name) {
   if (name === 'infinity' || name === 'inf') return 'infinity';
   if (name === 'eternity' || name === 'et') return 'eternity';
   if (name === 'crystal' || name === 'crystals' || name === 'sc') return 'crystal';
+  if (name === 'block' || name === 'blocks' || name === 'tetrationblocks') return 'block';
   return null;
 }
 
@@ -2366,7 +2414,7 @@ function execCommand(parsed, path = 'root') {
 
     const type = autoLayerType(key);
     if (!type) {
-      autoLog(`buymaxall: unknown layer "${parsed.layer}" (hz / volume / speaker / infinity / eternity / crystal, or base / prestige / all)`, 'error');
+      autoLog(`buymaxall: unknown layer "${parsed.layer}" (hz / volume / speaker / infinity / eternity / crystal / blocks, or base / prestige / all)`, 'error');
       return true;
     }
     const res = buyMaxAll(type);
@@ -2573,6 +2621,16 @@ function loadSaveData(data) {
         next.potentialBase = next.potentialGains.max(1);
       }
     }
+    // v0.4.55 stored available Blocks only; migrate those as lifetime-earned too
+    // and expose the dedicated layer whenever the player already owns a Block.
+    if (!Object.prototype.hasOwnProperty.call(p, 'tetrationBlocksEarned')) {
+      next.tetrationBlocksEarned = next.tetrationBlocks;
+    }
+    if (!Object.prototype.hasOwnProperty.call(p, 'tetrationBlocksUnlocked')) {
+      next.tetrationBlocksUnlocked = next.tetrationBlocksEarned.gt(0) || next.tetrationBlocks.gt(0);
+    } else if (next.tetrationBlocksEarned.gt(0) || next.tetrationBlocks.gt(0)) {
+      next.tetrationBlocksUnlocked = true;
+    }
     G = next;
     sanitizeState();
     if (!THEMES.includes(G.theme)) G.theme = 'black';
@@ -2684,22 +2742,23 @@ function prestigeCard(layer, icon, title, desc, enabled, action, label, extra = 
   </section>`;
 }
 
-function upgradeSection(type, currency) {
+function upgradeSection(type, currency, ownLayerOnly = false) {
   const affordable = UPGRADES[type].some(u => currency.gte(getUpCost(type, u.id)));
   const baseReady = anyAffordableGroup(BASE_LAYERS);
   const prestigeReady = anyAffordableGroup(PRESTIGE_LAYERS);
-  return `<div class="section-head">
-    <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
-    <div class="bulk-btns">
-      <button type="button" class="btn btn-max-all" onclick="uiBuyMaxAll('${type}')" ${affordable ? '' : 'disabled'}>
-        <i class="fas fa-angle-double-up" aria-hidden="true"></i> Buy Max All
-      </button>
+  const otherBulkButtons = ownLayerOnly ? '' : `
       <button type="button" class="btn btn-max-all" onclick="uiBuyMaxAllLayers()" ${baseReady ? '' : 'disabled'}>
         <i class="fas fa-layer-group" aria-hidden="true"></i> Buy Max All Layers
       </button>
       <button type="button" class="btn btn-max-all" onclick="uiBuyMaxAllPrestige()" ${prestigeReady ? '' : 'disabled'}>
         <i class="fas fa-infinity" aria-hidden="true"></i> Buy Max All Prestige Layers
-      </button>
+      </button>`;
+  return `<div class="section-head">
+    <h2 class="section-title"><i class="fas fa-arrow-up" aria-hidden="true"></i> Upgrades</h2>
+    <div class="bulk-btns">
+      <button type="button" class="btn btn-max-all" onclick="uiBuyMaxAll('${type}')" ${affordable ? '' : 'disabled'}>
+        <i class="fas fa-angle-double-up" aria-hidden="true"></i> Buy Max All
+      </button>${otherBulkButtons}
     </div>
   </div>
   ${renderUpgradeGrid(type, currency)}`;
@@ -2789,10 +2848,11 @@ function upLevelsOf(type, kind) {
 }
 const ttMult = (kind) => upMultOf('tetration', kind);
 const pbMult = (kind) => upMultOf('tppb', kind);
+const blockMult = (kind) => upMultOf('block', kind);
 
 // Everything the Tetration layer hands to the layers below it.
 function layerBoost() {
-  return ttMult('all').times(tetrationBoost());
+  return ttMult('all').times(tetrationBoost()).times(blockMult('all'));
 }
 
 function tppbCapacity() {
@@ -2801,13 +2861,13 @@ function tppbCapacity() {
 function tppbRate() {
   // The bar is powered by the potential: every rung of the ladder speeds it up.
   const stage = D(potentialStage());
-  return TPPB_BASE_RATE.times(stage.div(4).plus(1)).times(pbMult('rate')).times(ttMult('bar')).times(tetrationBoost());
+  return TPPB_BASE_RATE.times(stage.div(4).plus(1)).times(pbMult('rate')).times(ttMult('bar')).times(blockMult('bar')).times(tetrationBoost());
 }
 function tppbYield() {
   // Tetration powered payout: every rung of the ladder is another factor of ten,
   // so ^^20 pays 10^20 Tokens before any upgrades.
   const stage = Math.max(1, potentialStage());
-  return Decimal.pow(10, stage).times(pbMult('yield')).times(ttMult('yield'));
+  return Decimal.pow(10, stage).times(pbMult('yield')).times(ttMult('yield')).times(blockMult('token'));
 }
 function tppbClickPower() {
   return D(2).plus(upLevelsOf('tppb', 'click'));
@@ -2840,12 +2900,16 @@ function exchangeTetrationBlocks() {
   const spent = safeDecimal(count.times(TETRATION_BLOCK_COST));
   const remaining = spent ? safeDecimal(G.tokens.minus(spent).max(0)) : null;
   const totalBlocks = safeDecimal(G.tetrationBlocks.plus(count));
-  if (!spent || spent.gt(G.tokens) || !remaining || !totalBlocks) {
+  const blocksEarned = safeDecimal(G.tetrationBlocksEarned.plus(count));
+  if (!spent || spent.gt(G.tokens) || !remaining || !totalBlocks || !blocksEarned) {
     toast('Could not exchange Tokens safely', 'error');
     return ZERO;
   }
   G.tokens = remaining;
   G.tetrationBlocks = totalBlocks;
+  G.tetrationBlocksEarned = blocksEarned;
+  G.tetrationBlocksUnlocked = true;
+  advancePotential();
   toast(`+${fmt(count)} Tetration Block${count.eq(1) ? '' : 's'}`, 'success');
   render(true);
   return count;
@@ -2937,21 +3001,37 @@ function tetrationBlockCard() {
   const available = tetrationBlockGain();
   const canExchange = available.gte(1);
   const plural = available.eq(1) ? '' : 's';
-  return `<section class="card tppb-card layer-tetra tetration-block-card">
+  return `<section class="card tppb-card layer-block tetration-block-card">
     <div class="section-head">
-      <h2 class="section-title"><i class="fas fa-cubes" aria-hidden="true"></i> Tetration Blocks</h2>
-      <span class="booster-badge">${fmt(G.tetrationBlocks)} owned</span>
+      <h2 class="section-title"><i class="fas fa-cubes" aria-hidden="true"></i> Block Exchange</h2>
+      <span class="booster-badge">${fmt(G.tetrationBlocks)} available</span>
     </div>
     <p class="booster-label">One Block per 10^150 Tetration Tokens</p>
-    <p class="booster-meta">Exchange every complete block at once; any leftover Tokens stay in your wallet.</p>
+    <p class="booster-meta">Exchange every complete lot at once; leftover Tokens stay in your Tetration wallet.</p>
     <div class="booster-buy">
-      <span class="booster-next">Available: <b>${fmt(available)}</b> Block${plural}</span>
+      <span class="booster-next">Available to exchange: <b>${fmt(available)}</b> Block${plural}</span>
       <span class="upg-btns">
         <button type="button" class="btn btn-buy" onclick="exchangeTetrationBlocks()" ${canExchange ? '' : 'disabled'}>${canExchange ? `Exchange ${fmt(available)} Block${plural}` : 'Need 10^150 Tokens'}</button>
       </span>
     </div>
-    <p class="booster-hint">Blocks are saved and preserved through Re-Tetration; they are reserved for future block-powered upgrades.</p>
+    <p class="booster-hint">Earned Blocks permanently reduce the Free Auto-Level growth requirement. Spend available Blocks on upgrades in the Tetration Blocks layer.</p>
   </section>`;
+}
+
+function tabTetrationBlocks() {
+  const req = potentialRungRequirement();
+  return `${pageHead('cubes', 'Tetration Blocks', 'A separate layer: spend Blocks on upgrades while every Block earned permanently makes Free Auto-Level potential easier.')}
+  <section class="hero layer-block">
+    <p class="hero-label">Tetration Blocks available</p>
+    <p class="hero-value">${fmt(G.tetrationBlocks)}</p>
+    <p class="hero-sub">Lifetime Blocks earned <b>${fmt(G.tetrationBlocksEarned)}</b> · potential rung requirement <b>×${fmt(req)}</b> · minimum <b>×2</b></p>
+  </section>
+  <section class="card layer-block">
+    <h2 class="section-title"><i class="fas fa-compress-alt" aria-hidden="true"></i> Potential Compression</h2>
+    <p>Each Block ever earned reduces the Free Auto-Level growth needed for every potential rung: <b>×10,000 ÷ (Blocks earned + 1)</b>, down to a minimum of <b>×2</b>.</p>
+    <p>Current requirement: <b>×${fmt(req)}</b>. Blocks spent on upgrades still count toward this permanent reduction. Earn more Blocks with the exchange on the Tetration tab.</p>
+  </section>
+  ${upgradeSection('block', G.tetrationBlocks, true)}`;
 }
 
 function tppbCard() {
@@ -2986,7 +3066,7 @@ function tabTetration() {
   <section class="hero layer-tetra">
     <p class="hero-label">Tetration Tokens</p>
     <p class="hero-value">${fmt(G.tokens)}</p>
-    <p class="hero-sub">Potential <b>${potentialLabel(potentialStage())}</b> · Tetrations <b>${fmt(G.tetration)}</b> · Blocks <b>${fmt(G.tetrationBlocks)}</b> · all layers <b>${fmt(layerBoost())}×</b></p>
+    <p class="hero-sub">Potential <b>${potentialLabel(potentialStage())}</b> · Tetrations <b>${fmt(G.tetration)}</b> · Blocks <b>${fmt(G.tetrationBlocks)}</b> available / <b>${fmt(G.tetrationBlocksEarned)}</b> earned · all layers <b>${fmt(layerBoost())}×</b></p>
   </section>
   ${tppbCard()}
   ${tetrationBlockCard()}
@@ -3003,6 +3083,7 @@ function autoLevelCard() {
   const label = potentialLabel(stage);
   const prog = potentialProgress();
   const pct = Math.round(prog * 100);
+  const rungRequirement = potentialRungRequirement();
   const nextLabel = potentialLabel(stage + 1);
   const layers = stage >= 9 ? stage - 8 : 0;   // ^^n is n-1 whole layers above the level
   const layerNote = layers > 0 ? ` <span class="autolevel-eta">+${layers} layer${layers === 1 ? '' : 's'} a pass</span>` : '';
@@ -3015,7 +3096,7 @@ function autoLevelCard() {
       <p class="autolevel-meta">Potential <b class="autolevel-pot">${label}</b>${layerNote}${progNote} · granted <b>${fmt(G.freeAutoLevels)}</b> free levels · last pass <b>+${fmt(G.freeAutoLast)}</b></p>
       ${progBar}
       <p class="autolevel-ladder">×4 → ×8 → ×16 → ^2 → ^4 → ^8 → ^x^2 → ^x^4 → ^x^x^2 → ^^2 → ^^3 → …</p>
-      <p class="autolevel-eta">A rung needs your Free Auto-Level grants to grow <b>×${fmt(D(FREE_RUNG_GROWTH))}</b> since the last Re-Tetrate — manual buys and waiting do not count, and there is no ceiling: past ^^23 it keeps going into ^^24, ^^1000, …</p>
+      <p class="autolevel-eta">A rung needs your Free Auto-Level grants to grow <b>×${fmt(rungRequirement)}</b> since the last Re-Tetrate; earned Blocks lower this to ×2. Manual buys and waiting do not count, and there is no potential ceiling.</p>
     </div>
     <button type="button" class="btn btn-lg autolevel-btn${on ? ' btn-ok' : ''}" aria-pressed="${on}" onclick="toggleFreeAutoLevel()">
       <i class="fas ${on ? 'fa-toggle-on' : 'fa-toggle-off'}" aria-hidden="true"></i> ${on ? 'On' : 'Off'}
@@ -3242,7 +3323,7 @@ function tabAutomator() {
         <div class="doc-list">
           <p><code>buy &lt;layer&gt; &lt;id&gt;</code> — buy one upgrade</p>
           <p><code>buymax &lt;layer&gt; &lt;id&gt;</code> — buy as many as you can afford</p>
-          <p><code>buymaxall &lt;layer&gt;</code> — buy max on every upgrade in a layer</p>
+          <p><code>buymaxall &lt;layer&gt;</code> — buy max on every upgrade in a layer (for example, <code>blocks</code>)</p>
           <p><code>buymaxall base</code> / <code>prestige</code> / <code>all</code> — max whole layer groups</p>
           <p><code>buymaxautoall &lt;N&gt;</code> — N loops of: max everything out, Volume→Speaker, then Hz→Volume when Volume is empty (or Speakers are out of reach)</p>
           <p><code>prestige &lt;layer&gt;</code> — prestige (volume / speaker / infinity / eternity)</p>
@@ -3371,6 +3452,7 @@ function tabHtml() {
   if (activeTab === 'eternity') return tabEternity();
   if (activeTab === 'crystals') return tabCrystals();
   if (activeTab === 'tetration') return tabTetration();
+  if (activeTab === 'blocks') return tabTetrationBlocks();
   if (activeTab === 'machines') return tabMachines();
   if (activeTab === 'automator') return tabAutomator();
   if (activeTab === 'achievements') return tabAchievements();
@@ -3387,6 +3469,7 @@ function tabReady(id) {
   if (id === 'infinity') return calcInfGain().gte(1);
   if (id === 'eternity') return calcEtGain().gte(1);
   if (id === 'crystals') return calcCrystalGain().gte(1);
+  if (id === 'blocks') return UPGRADES.block.some(u => G.tetrationBlocks.gte(getUpCost('block', u.id)));
   return false;
 }
 

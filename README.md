@@ -1,3 +1,11 @@
+# 0.4.55.1a - Tetration Block Layer
+## MAIN IMPROVEMENTS
+Tetration Blocks now have their own separate layer/tab with 20 upgrades purchased using available Blocks
+Block upgrades strengthen all lower-layer production, T.P.P.B Token payout and speed, and Free Auto-Level gains
+Every lifetime Block reduces the Free Auto-Level rung requirement: x10,000 / (Blocks earned + 1), to a minimum of x2
+Blocks spent on upgrades still count toward the permanent rung-requirement reduction
+Existing v0.4.55 saves migrate their Block balances into the new layer and lifetime counter
+
 i fixed it. (now the library is extended to 10^^^1.79e308)
 # 0.4.55a - Tetration Blocks
 ## MAIN IMPROVEMENTS
@@ -97,6 +105,7 @@ done
 0.4.53.5a: potential climbs from gains, not time (Now done!)  
 0.4.54a: unlimited potential + Tetration Tokens + T.P.P.B (Now done!)  
 0.4.55a: Tetration Blocks (1 per 10^150 Tokens), review fixes and a softer themed background (Now done!)
+0.4.55.1a: separate Tetration Blocks layer + upgrades, Block-scaled potential rung requirements (Now done!)
 0.4.6a: Layer breaking..?  
 0.4.7a: Superlayers (after tiers) and many more  
 0.4.8a: Supertiers (what) and many more  
